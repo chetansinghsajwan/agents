@@ -1,7 +1,5 @@
 """Lets `python -m evals` start the command."""
 
-import sys
+from .cli import app
 
-from .cli import main
-
-sys.exit(main())
+app(prog_name="evals")

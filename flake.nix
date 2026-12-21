@@ -56,6 +56,10 @@
                 pkgs = nixpkgs.legacyPackages.${system};
             in {
                 default = pkgs.mkShell {
+                    # Nix puts the Python packages of its tools (semgrep) on PYTHONPATH, which breaks the
+                    # uv-managed virtualenv. The tools are wrapped, so they do not need it.
+                    shellHook = "unset PYTHONPATH";
+
                     packages = with pkgs; [
                         # Task runner, git hooks (hk with its pkl config reader) and commit linting.
                         go-task

@@ -2,8 +2,13 @@
 
 import json
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+
+from .cost import Usage, usage_from_reply
+from .logs import get_logger
+
+log = get_logger(name=__name__)
 
 # Loading only the project's settings keeps the user's own skills, plugins and hooks out of the run,
 # so the skill under test is the only custom skill the agent sees.
@@ -27,10 +32,12 @@ class AgentRun:
     Attributes:
         output: The agent's final answer.
         cost_usd: What the run cost, as the CLI reports it.
+        usage: The tokens the run used.
     """
 
     output: str
     cost_usd: float
+    usage: Usage = field(default_factory=Usage)
 
 
 def run_agent(
@@ -72,6 +79,9 @@ def run_agent(
     if tools:
         command += ["--allowedTools", ",".join(tools)]
 
+    log.debug(
+        "claude started", model=model, cwd=str(cwd), tools=list(tools), timeout_s=timeout_s, prompt_chars=len(prompt)
+    )
     try:
         completed = subprocess.run(
             args=command,
@@ -96,4 +106,8 @@ def run_agent(
     if completed.returncode != 0 or reply.get("is_error"):
         raise AgentError(f"exit {completed.returncode}: {reply.get('result', '')[:300]}")
 
-    return AgentRun(output=reply.get("result", ""), cost_usd=float(reply.get("total_cost_usd", 0.0)))
+    return AgentRun(
+        output=reply.get("result", ""),
+        cost_usd=float(reply.get("total_cost_usd", 0.0)),
+        usage=usage_from_reply(reply=reply),
+    )

@@ -3,10 +3,11 @@
 import re
 import subprocess
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from .case import Assertion, AssertionKind
+from .cost import Usage
 from .judge import Verdict
 
 # Grades an answer against a rubric, called as `judge(rubric=...)`. Injected so tests need no model.
@@ -24,12 +25,14 @@ class Outcome:
         passed: Whether it held.
         detail: Why it failed, or what the judge said. Empty for a plain pass.
         cost_usd: What the check cost, which is only more than zero for a judge.
+        usage: The tokens the check used, which is only more than zero for a judge.
     """
 
     assertion: Assertion
     passed: bool
     detail: str = ""
     cost_usd: float = 0.0
+    usage: Usage = field(default_factory=Usage)
 
 
 def check(*, assertion: Assertion, output: str, workspace: Path, judge: Judge) -> Outcome:
@@ -94,7 +97,13 @@ def check(*, assertion: Assertion, output: str, workspace: Path, judge: Judge) -
         return _run_command(assertion=assertion, workspace=workspace)
 
     verdict = judge(rubric=assertion.value)
-    return Outcome(assertion=assertion, passed=verdict.passed, detail=verdict.reason, cost_usd=verdict.cost_usd)
+    return Outcome(
+        assertion=assertion,
+        passed=verdict.passed,
+        detail=verdict.reason,
+        cost_usd=verdict.cost_usd,
+        usage=verdict.usage,
+    )
 
 
 def _result(*, assertion: Assertion, passed: bool, detail: str) -> Outcome:
@@ -123,3 +132,26 @@ def _run_command(*, assertion: Assertion, workspace: Path) -> Outcome:
         return Outcome(assertion=assertion, passed=True)
     tail = (done.stderr.strip() or done.stdout.strip())[-200:]
     return Outcome(assertion=assertion, passed=False, detail=f"exit {done.returncode}: {tail}")
+
+
+def check_dry(*, assertion: Assertion) -> Outcome:
+    """Validate an assertion without an answer to check it against, for a dry run.
+
+    Args:
+        assertion: The assertion to validate.
+
+    Returns:
+        A pass, or a fail when a `matches` pattern is not a valid regex.
+
+    Example:
+        >>> check_dry(assertion=Assertion(kind=AssertionKind.MATCHES, value="(")).passed
+        False
+        >>> check_dry(assertion=Assertion(kind=AssertionKind.CONTAINS, value="x")).passed
+        True
+    """
+    if assertion.kind is AssertionKind.MATCHES:
+        try:
+            re.compile(pattern=assertion.value)
+        except re.error as error:
+            return Outcome(assertion=assertion, passed=False, detail=f"invalid regex: {error}")
+    return Outcome(assertion=assertion, passed=True)

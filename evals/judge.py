@@ -3,10 +3,14 @@
 import json
 import re
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from .agent import run_agent
+from .cost import Usage
+from .logs import get_logger
+
+log = get_logger(name=__name__)
 
 _PROMPT: str = """You grade the work of an AI agent against a rubric.
 
@@ -39,11 +43,13 @@ class Verdict:
         passed: Whether the answer meets the rubric.
         reason: The judge's one-sentence reason.
         cost_usd: What the judging cost.
+        usage: The tokens the judging used.
     """
 
     passed: bool
     reason: str
     cost_usd: float
+    usage: Usage = field(default_factory=Usage)
 
 
 def parse_verdict(*, text: str) -> tuple[bool, str]:
@@ -89,6 +95,7 @@ def judge_answer(*, rubric: str, task: str, answer: str, model: str) -> Verdict:
     Raises:
         AgentError: If the judge run itself fails.
     """
+    log.info("judge started", model=model, rubric_chars=len(rubric))
     with tempfile.TemporaryDirectory() as scratch:
         run = run_agent(
             prompt=_PROMPT.format(task=task, answer=answer, rubric=rubric),
@@ -101,5 +108,5 @@ def judge_answer(*, rubric: str, task: str, answer: str, model: str) -> Verdict:
     try:
         passed, reason = parse_verdict(text=run.output)
     except ValueError as error:
-        return Verdict(passed=False, reason=str(error), cost_usd=run.cost_usd)
-    return Verdict(passed=passed, reason=reason, cost_usd=run.cost_usd)
+        return Verdict(passed=False, reason=str(error), cost_usd=run.cost_usd, usage=run.usage)
+    return Verdict(passed=passed, reason=reason, cost_usd=run.cost_usd, usage=run.usage)

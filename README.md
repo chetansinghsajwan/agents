@@ -60,8 +60,17 @@ task eval -- --skill writing-commit-messages   # live agent runs, costs tokens
 task check                                     # format and lint
 ```
 
-`task eval` flags: `--skill`, `--case`, `--model` (default `claude-sonnet-5-5`), `--judge-model`
-(default: the same as `--model`), `--jobs` and `--list`. Results are saved as
+`task eval` flags: `--skill`, `--case`, `--log` (the lowest log level, same as `LOG_LEVEL`, which it overrides), `--model` (default `claude-sonnet-5-5`), `--judge-model`
+(default: the same as `--model`), `--jobs`, `--usd-inr`, `--list` and `--dry-run`. A dry run builds each workspace and validates the assertions (such as regexes) without calling the agent or the judge, so it costs nothing. Results are saved as
 `.tmp/evals/<timestamp>/results.json`, beside each case's workspace.
+
+Logs go to standard output, and each step is logged before it runs, so you see what a slow case is
+doing. Set `--log` or `LOG_LEVEL` (`debug`, `info`, `warn`, `error`; default `info`) and `LOG_FORMAT` (`text` or
+`json`; default `text`). The text format is coloured on a terminal, unless `NO_COLOR` is set, and
+`FORCE_COLOR` colours it anywhere.
+
+Costs print as tokens, dollars and rupees. The USD to INR rate is fetched from frankfurter.dev (European
+Central Bank reference rates) when a run starts, and the report names the rate and its date. Pass
+`--usd-inr` or set `USD_INR` to use your own, or when you are offline. A dry run needs no rate.
 
 See `docs/style-guide.md` for the style and `AGENTS.md` for agent guidance.

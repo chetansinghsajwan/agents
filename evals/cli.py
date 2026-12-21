@@ -1,65 +1,133 @@
 """The `python -m evals` command: pick cases, run them and print the report."""
 
-import argparse
+import os
 import sys
 from pathlib import Path
+from typing import Annotated
+
+import typer
 
 from .discover import find_cases
-from .report import format_report, save_results
+from .logs import LogLevel, get_logger, setup_logging
+from .rates import Rate, RateError, fetch_usd_inr
+from .report import format_result, format_summary, save_results
 from .runner import new_run_dir, run_cases
 
 DEFAULT_MODEL: str = "claude-sonnet-5-5"
 
 REPO_ROOT: Path = Path(__file__).resolve().parent.parent
 
+log = get_logger(name=__name__)
 
-def main(*, argv: list[str] | None = None) -> int:
-    """Run the evals.
+app = typer.Typer(add_completion=False, help="Run agent evals against the skills.")
 
-    Args:
-        argv: The command-line arguments, `sys.argv[1:]` when None.
 
-    Returns:
-        The exit code: 0 when every case passed, 1 when one failed, 2 for a bad request.
+def _use_color() -> bool:
+    """Say whether log lines are coloured: on a terminal unless `NO_COLOR` is set, or whenever `FORCE_COLOR` is set."""
+    if "FORCE_COLOR" in os.environ:
+        return True
+    return sys.stdout.isatty() and "NO_COLOR" not in os.environ
+
+
+def _fail(*, message: str) -> typer.Exit:
+    """Print an error to standard error and return the exit that stops the command with code 2."""
+    typer.echo(f"error: {message}", err=True)
+    return typer.Exit(code=2)
+
+
+def _resolve_rate(*, usd_inr: float | None, dry_run: bool) -> Rate | None:
+    """Pick the rate for the rupees: the one given, none for a dry run (it costs nothing), or today's.
+
+    Raises:
+        typer.Exit: With code 2 if the rate has to be fetched and cannot be.
     """
-    parser = argparse.ArgumentParser(prog="evals", description="Run agent evals against the skills.")
-    parser.add_argument("--skill", help="run only the cases of this skill")
-    parser.add_argument("--case", help="run only the cases with this name")
-    parser.add_argument(
-        "--model",
-        default=DEFAULT_MODEL,
-        help="the model that plays the agent (default: %(default)s)",
-    )
-    parser.add_argument("--judge-model", help="the model that grades judge assertions (default: --model)")
-    parser.add_argument("--jobs", type=int, default=1, help="how many cases run at once (default: %(default)s)")
-    parser.add_argument("--list", action="store_true", help="list the cases and exit")
-    args = parser.parse_args(args=argv)
+    if usd_inr is not None:
+        return Rate(usd_inr=usd_inr, as_of="", source="--usd-inr")
+    if dry_run:
+        return None
+    try:
+        return fetch_usd_inr()
+    except RateError as error:
+        raise _fail(message=f"{error}. Pass --usd-inr to set the rate yourself.") from error
+
+
+@app.command()
+def main(
+    skill: Annotated[str | None, typer.Option(help="Run only the cases of this skill.")] = None,
+    case: Annotated[str | None, typer.Option(help="Run only the cases with this name.")] = None,
+    model: Annotated[str, typer.Option(help="The model that plays the agent.")] = DEFAULT_MODEL,
+    judge_model: Annotated[
+        str | None, typer.Option(help="The model that grades judge assertions. Default: --model.")
+    ] = None,
+    jobs: Annotated[int, typer.Option(min=1, help="How many cases run at once.")] = 1,
+    list_cases: Annotated[bool, typer.Option("--list", help="List the cases and exit.")] = False,
+    dry_run: Annotated[
+        bool,
+        typer.Option(
+            help="Build the workspaces and validate the assertions without calling the agent or the judge, at no cost."
+        ),
+    ] = False,
+    usd_inr: Annotated[
+        float | None,
+        typer.Option(
+            min=0.01,
+            envvar="USD_INR",
+            help="Rupees per US dollar, for the cost in INR. Default: fetched when the run starts.",
+        ),
+    ] = None,
+    log_level: Annotated[
+        LogLevel,
+        typer.Option("--log", envvar="LOG_LEVEL", case_sensitive=False, help="The lowest level of log line to print."),
+    ] = LogLevel.INFO,
+) -> None:
+    """Run the eval cases of the skills against a live agent, or list them.
+
+    Exits 0 when every case passed, 1 when one failed and 2 for a bad request.
+    """
+    try:
+        setup_logging(level=log_level, log_format=os.environ.get("LOG_FORMAT", "text"), color=_use_color())
+    except ValueError as error:
+        raise _fail(message=str(error)) from error
 
     try:
-        cases = find_cases(root=REPO_ROOT, skill=args.skill, case=args.case)
+        cases = find_cases(root=REPO_ROOT, skill=skill, case=case)
     except ValueError as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 2
+        raise _fail(message=str(error)) from error
 
     if not cases:
-        print("error: no cases match", file=sys.stderr)
-        return 2
+        raise _fail(message="no cases match")
 
-    if args.list:
-        print("\n".join(f"{case.skill}/{case.name}" for case in cases))
-        return 0
+    if list_cases:
+        typer.echo("\n".join(f"{item.skill}/{item.name}" for item in cases))
+        return
 
+    rate = _resolve_rate(usd_inr=usd_inr, dry_run=dry_run)
+    judge = judge_model or model
     run_dir = new_run_dir(root=REPO_ROOT)
+    log.info(
+        "evals started",
+        case_count=len(cases),
+        model=model,
+        judge_model=judge,
+        dry_run=dry_run,
+        jobs=jobs,
+        usd_inr=rate.usd_inr if rate else None,
+        log_level=log_level.value,
+        run_dir=str(run_dir),
+    )
     results = run_cases(
         cases=cases,
         root=REPO_ROOT,
         run_dir=run_dir,
-        model=args.model,
-        judge_model=args.judge_model or args.model,
-        jobs=args.jobs,
+        model=model,
+        judge_model=judge,
+        jobs=jobs,
+        on_done=lambda *, result: typer.echo(format_result(result=result, rate=rate)),
+        dry_run=dry_run,
     )
-    saved = save_results(results=results, run_dir=run_dir)
+    saved = save_results(results=results, run_dir=run_dir, rate=rate)
 
-    print(format_report(results=results))
-    print(f"saved to {saved}")
-    return 0 if all(result.passed for result in results) else 1
+    typer.echo(format_summary(results=results, rate=rate))
+    typer.echo(f"saved to {saved}")
+    if not all(result.passed for result in results):
+        raise typer.Exit(code=1)
