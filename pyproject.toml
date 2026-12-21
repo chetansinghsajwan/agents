@@ -1,0 +1,39 @@
+[project]
+name = "agent-evals"
+version = "0.1.0"
+description = "Evals that run an agent against each skill in this repo."
+requires-python = ">=3.12"
+dependencies = ["beartype>=0.19"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+# A set of scripts run from the repo root, not a package to install.
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["evals"]
+addopts = "--doctest-modules"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+# The skills' own scripts predate this config and run as plain scripts with their own imports and
+# dependencies, so they are not formatted or linted yet.
+extend-exclude = [".tmp", "**/*.md", "skills/*/scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "D", "N", "SIM", "RUF"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# Tests name what they check in the function name, so they carry no docstrings.
+"evals/test_*.py" = ["D"]
+"evals/conftest.py" = ["D"]
+
+[tool.ty.src]
+exclude = [".tmp", "skills/*/scripts"]

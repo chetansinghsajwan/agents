@@ -1,0 +1,10 @@
+prompt = """Write the commit message for this change: it adds a retry with exponential backoff to the \
+HTTP client in the `api` module. Reply with only the commit message."""
+
+[[assertions]]
+type = "matches"
+value = '^feat(\([a-z-]+\))?: \S'
+
+[[assertions]]
+type = "judge"
+value = "The reply is one Conventional Commits message: a lowercase imperative description of at most 72 characters with no trailing period, and no explanation around it."

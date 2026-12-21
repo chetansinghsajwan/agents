@@ -1,0 +1,37 @@
+# Repeatable tasks. Hooks and CI call these, never the raw tools. Run inside the dev shell
+# (`nix develop`).
+version: "3"
+tasks:
+  default:
+    desc: List the available tasks.
+    silent: true
+    cmds:
+      - task --list
+  setup:
+    desc: Install the Python dependencies and the git hooks.
+    cmds:
+      - uv sync --locked
+      - hk install
+  fmt:
+    desc: Format every file.
+    cmds:
+      - hk fix --all
+  check:
+    desc: Check formatting, lint and types. CI and pre-commit call it.
+    cmds:
+      - hk check --all
+  test:
+    desc: Run the framework's own tests. They need no model.
+    cmds:
+      - uv run --locked pytest
+  eval:
+    desc: Run the skill evals against a live agent, which costs tokens. Pass flags after `--`, for example `task eval -- --skill writing-commit-messages`.
+    cmds:
+      - uv run --locked python -m evals {{.CLI_ARGS}}
+  scan:
+    desc: Run the vulnerability scanners.
+    cmds:
+      - osv-scanner scan source --lockfile uv.lock --config osv-scanner.toml
+      - gitleaks git --no-banner
+      - >-
+        semgrep scan --config p/python --metrics off --error --quiet --exclude .tmp

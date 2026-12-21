@@ -1,0 +1,10 @@
+prompt = """Write the commit message for this change: it removes the `--legacy` flag from the CLI, which \
+breaks every script that passes it. Reply with only the commit message."""
+
+[[assertions]]
+type = "matches"
+value = '(^[a-z]+(\([a-z-]+\))?!:|^BREAKING CHANGE:)'
+
+[[assertions]]
+type = "judge"
+value = "The message marks the change as breaking, with `!` before the colon, a `BREAKING CHANGE:` footer, or both, and says what breaks."

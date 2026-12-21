@@ -1,0 +1,93 @@
+amends "package://github.com/jdx/hk/releases/download/v2.0.1/hk@2.0.1#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.0.1/hk@2.0.1#/Builtins.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.0.1/hk@2.0.1#/Config.pkl"
+
+// Formatters, linters and git hooks. `task fmt` runs `hk fix --all`, `task check` runs
+// `hk check --all`, and the git hooks run the same steps on the staged files.
+
+exclude = List(
+    ".tmp/**",
+    "result",
+    "**/*.lock"
+)
+
+// Formatters. They rewrite files in `fix` mode and only report in `check` mode.
+local formatters = new Mapping<String, Config.Step> {
+    ["alejandra"] = Builtins.alejandra
+    ["ruff_format"] = (Builtins.ruff_format) { types = null; glob = "**/*.py" }
+    ["biome"] = (Builtins.biome) { types = null; glob = "**/*.json" }
+    ["taplo_fmt"] = new Config.Step {
+        glob = "**/*.toml"
+        env { ["RUST_LOG"] = "warn" }
+        check = "taplo format --check {{ files }}"
+        fix = "taplo format {{ files }}"
+    }
+    // Markdown: rumdl fixes structure (code block languages, list indent) and lints, then dprint
+    // sets the layout.
+    ["rumdl"] = Builtins.rumdl
+    ["dprint"] = (Builtins.dprint) {
+        types = null
+        glob = "**/*.md"
+        depends = "rumdl"
+    }
+    ["yamlfmt"] = Builtins.yamlfmt
+}
+
+// Linters. Check only: a hook must not rewrite code a linter would change on its own.
+local linters = new Mapping<String, Config.Step> {
+    ["statix"] = new Config.Step {
+        glob = "**/*.nix"
+        // statix checks a tree, not a file list, and statix.toml holds the ignores.
+        check = "statix check ."
+    }
+    ["deadnix"] = (Builtins.deadnix) { fix = null }
+    ["ruff"] = (Builtins.ruff) { fix = null }
+    // ty checks the whole project, not a file list.
+    ["ty"] = new Config.Step {
+        glob = "**/*.py"
+        check = "uv run --locked ty check"
+    }
+    ["taplo_lint"] = new Config.Step {
+        glob = "**/*.toml"
+        env { ["RUST_LOG"] = "warn" }
+        check = "taplo lint {{ files }}"
+    }
+    ["actionlint"] = Builtins.actionlint
+    ["zizmor"] = (Builtins.zizmor) {
+        // Offline: the online audits need a token and the network.
+        check = "zizmor --offline --no-progress {{ files }}"
+        check_diff = null
+        check_after_diff = false
+        fix = null
+    }
+    ["typos"] = (Builtins.typos) { check_diff = null; check = "typos --force-exclude {{ files }}"; fix = null }
+}
+
+hooks {
+    // `hk fix --all` (task fmt): formatters only.
+    ["fix"] {
+        fix = true
+        steps = formatters
+    }
+    // `hk check --all` (task check): the fmt check and every linter.
+    ["check"] {
+        steps = (formatters) { ...linters }
+    }
+    ["pre-commit"] {
+        fix = true
+        stash = "git"
+        steps = (formatters) { ...linters }
+    }
+    ["commit-msg"] {
+        steps { ["cocogitto"] = Builtins.cocogitto_commit_msg }
+    }
+    // Tests and scans run only when pushing main. The branch is read from HEAD, so a push of another
+    // branch to main from a checkout of a third branch skips them; CI runs them regardless.
+    ["pre-push"] {
+        steps {
+            ["test_and_scan"] = new Config.Step {
+                check = "sh -c 'test \"$(git branch --show-current)\" != main || { task test && task scan; }'"
+            }
+        }
+    }
+}

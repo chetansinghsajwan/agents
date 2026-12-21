@@ -31,3 +31,6 @@ result-*
 Thumbs.db
 *.swp
 *~
+
+# Tool caches
+.rumdl_cache/
