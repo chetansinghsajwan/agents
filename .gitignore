@@ -1,0 +1,33 @@
+# Temp files
+.tmp
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Skill outputs and local config
+config.json
+*.xlsx
+
+# Nix
+result
+result-*
+
+# Direnv
+.direnv/
+.envrc.local
+
+# OS and editors
+.DS_Store
+Thumbs.db
+*.swp
+*~
