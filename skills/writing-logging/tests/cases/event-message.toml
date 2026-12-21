@@ -1,0 +1,13 @@
+prompt = """Write the log call for this event: order 42 was created for customer 7. Use the `log.info(...)` style with a constant message and the data as keyword fields. Reply with only that one line."""
+
+[[assertions]]
+type = "matches"
+value = '^`?log\.info\("order created",'
+
+[[assertions]]
+type = "matches"
+value = 'order_id=42'
+
+[[assertions]]
+type = "matches"
+value = 'customer_id=7'

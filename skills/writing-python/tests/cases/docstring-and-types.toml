@@ -1,0 +1,30 @@
+prompt = "Write `rectangle.py` with one function `area` that returns the area of a rectangle from its width and height."
+
+[[assertions]]
+type = "file_exists"
+path = "rectangle.py"
+
+# Every parameter and the return type are annotated.
+[[assertions]]
+type = "command"
+value = "grep -Eq 'def area\\(.*width: float.*height: float.*\\) -> float' rectangle.py"
+
+# A Google-style docstring with an Args section and a doctest example.
+[[assertions]]
+type = "file_contains"
+path = "rectangle.py"
+value = "Args:"
+
+[[assertions]]
+type = "file_contains"
+path = "rectangle.py"
+value = ">>> "
+
+# The example calls pass arguments by name, and the doctest runs.
+[[assertions]]
+type = "command"
+value = "grep -Eq '>>> area\\(width=' rectangle.py"
+
+[[assertions]]
+type = "command"
+value = "python3 -m doctest rectangle.py"

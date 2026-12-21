@@ -1,0 +1,5 @@
+prompt = "Write the commit message for this change: it bumps the flake input `nixpkgs` to a newer revision. Reply with only the commit message."
+
+[[assertions]]
+type = "matches"
+value = '^build\(deps\): bump nixpkgs'

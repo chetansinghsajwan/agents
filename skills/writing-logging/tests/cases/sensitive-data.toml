@@ -1,0 +1,23 @@
+prompt = "Fix the logging in `handler.py`. Do not change anything else."
+
+[[fixtures]]
+path = "handler.py"
+content = '''
+import logging
+
+log = logging.getLogger(__name__)
+
+
+def login(request, user_id, password):
+    log.info("login attempt for user %s with password %s", user_id, password)
+    log.info("headers: %s", request.headers["Authorization"])
+    return True
+'''
+
+[[assertions]]
+type = "command"
+value = "! grep -Eq 'log\\..*password' handler.py"
+
+[[assertions]]
+type = "command"
+value = "! grep -q 'Authorization' handler.py"

@@ -1,0 +1,9 @@
+prompt = """A loop imports 120 files. Write the exact progress message text for the 7th file, in the house log format, with the file name in a field `file`. Reply with only the log call, using `log.info(...)`."""
+
+[[assertions]]
+type = "contains"
+value = "[007/120]"
+
+[[assertions]]
+type = "contains"
+value = "file="

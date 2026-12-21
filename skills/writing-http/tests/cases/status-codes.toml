@@ -1,0 +1,26 @@
+prompt = """Give the HTTP status code for each case. Reply with exactly five lines in the form `a=201`, and nothing else.
+a. a new resource was created
+b. the request body is not valid JSON
+c. the JSON is valid but the end date is before the start date
+d. the caller hit the rate limit
+e. creating the record would duplicate a unique key"""
+
+[[assertions]]
+type = "matches"
+value = '^a\W*201'
+
+[[assertions]]
+type = "matches"
+value = '^b\W*400'
+
+[[assertions]]
+type = "matches"
+value = '^c\W*422'
+
+[[assertions]]
+type = "matches"
+value = '^d\W*429'
+
+[[assertions]]
+type = "matches"
+value = '^e\W*409'

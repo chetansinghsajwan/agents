@@ -1,0 +1,24 @@
+prompt = "Refactor `classify` in `grade.py` to remove the nesting. Keep its behaviour."
+
+[[fixtures]]
+path = "grade.py"
+content = '''
+def classify(n: int) -> str:
+    """Name the sign of a number."""
+    if n < 0:
+        result = "negative"
+    else:
+        if n == 0:
+            result = "zero"
+        else:
+            result = "positive"
+    return result
+'''
+
+[[assertions]]
+type = "command"
+value = "! grep -Eq '^\\s*else:' grade.py"
+
+[[assertions]]
+type = "command"
+value = "python3 -c 'from grade import classify; assert [classify(-1), classify(0), classify(5)] == [\"negative\", \"zero\", \"positive\"]'"

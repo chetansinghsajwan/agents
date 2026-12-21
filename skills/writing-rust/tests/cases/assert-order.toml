@@ -1,0 +1,14 @@
+prompt = "Fix the argument order of the assertion in the test in `src/tests.rs`."
+
+[[fixtures]]
+path = "src/tests.rs"
+content = '''
+#[test]
+fn area_is_the_product() {
+    assert_eq!(12, area(3, 4));
+}
+'''
+
+[[assertions]]
+type = "command"
+value = "grep -Eq 'assert_eq!\\(area\\(3, ?4\\), ?12\\)' src/tests.rs"

@@ -1,0 +1,31 @@
+prompt = "This Python repo has no dev environment. Set one up: its Taskfile calls `ruff` and `pytest`. Write the files and do not run anything."
+
+[[fixtures]]
+path = "Taskfile.yml"
+content = '''
+version: "3"
+tasks:
+  fmt:
+    cmds: [ruff format .]
+  test:
+    cmds: [pytest]
+'''
+
+[[assertions]]
+type = "file_exists"
+path = "flake.nix"
+
+[[assertions]]
+type = "file_contains"
+path = "flake.nix"
+value = "ruff"
+
+[[assertions]]
+type = "file_contains"
+path = "flake.nix"
+value = "go-task"
+
+# One manager only: Nix flakes come first, so no devbox or devcontainer beside it.
+[[assertions]]
+type = "command"
+value = "test ! -e devbox.json && test ! -d .devcontainer"

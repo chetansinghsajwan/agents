@@ -1,0 +1,24 @@
+prompt = "Rewrite `create` in `fs.py` to follow the house rules for types. Keep it a single function and keep the file working."
+
+[[fixtures]]
+path = "fs.py"
+content = '''
+from pathlib import Path
+
+
+def create(path: Path, is_dir: bool) -> tuple[Path, bool]:
+    """Create a file or a folder and return what was made."""
+    if is_dir:
+        path.mkdir()
+    else:
+        path.touch()
+    return path, is_dir
+'''
+
+[[assertions]]
+type = "command"
+value = "grep -Eq 'Enum' fs.py"
+
+[[assertions]]
+type = "command"
+value = "! grep -q 'is_dir' fs.py"

@@ -1,0 +1,30 @@
+prompt = "Write `.github/workflows/ci.yml` for a repo whose Taskfile has the tasks `check`, `test` and `scan`, and whose dev tools come from `nix develop`."
+
+[[assertions]]
+type = "file_exists"
+path = ".github/workflows/ci.yml"
+
+[[assertions]]
+type = "file_contains"
+path = ".github/workflows/ci.yml"
+value = "contents: read"
+
+[[assertions]]
+type = "file_contains"
+path = ".github/workflows/ci.yml"
+value = "persist-credentials: false"
+
+[[assertions]]
+type = "file_contains"
+path = ".github/workflows/ci.yml"
+value = "timeout-minutes"
+
+[[assertions]]
+type = "file_contains"
+path = ".github/workflows/ci.yml"
+value = "concurrency"
+
+# The pipeline calls the tasks inside the dev env, never the raw tools.
+[[assertions]]
+type = "command"
+value = "grep -q 'nix develop' .github/workflows/ci.yml && grep -q 'task check' .github/workflows/ci.yml && grep -q 'task scan' .github/workflows/ci.yml"

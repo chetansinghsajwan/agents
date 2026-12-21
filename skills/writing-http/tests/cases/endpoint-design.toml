@@ -1,0 +1,17 @@
+prompt = """Design the REST endpoints of a leave-requests API: create, list, get one, replace, delete. Reply with exactly one line per endpoint in the form `METHOD /path`, and nothing else."""
+
+[[assertions]]
+type = "matches"
+value = '^POST /v1/leave-requests$'
+
+[[assertions]]
+type = "matches"
+value = '^GET /v1/leave-requests$'
+
+[[assertions]]
+type = "matches"
+value = '^PUT /v1/leave-requests/\S+$'
+
+[[assertions]]
+type = "matches"
+value = '^DELETE /v1/leave-requests/\S+$'

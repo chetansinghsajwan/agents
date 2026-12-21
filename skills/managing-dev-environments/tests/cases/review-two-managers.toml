@@ -1,0 +1,25 @@
+prompt = "Review the dev environment of this repo. Do not change anything."
+
+[[fixtures]]
+path = "flake.nix"
+content = '''
+{
+  outputs = {nixpkgs, ...}: {
+    devShells.x86_64-linux.default = nixpkgs.legacyPackages.x86_64-linux.mkShell {packages = [];};
+  };
+}
+'''
+
+[[fixtures]]
+path = "devbox.json"
+content = '''
+{"packages": ["ruff@latest"]}
+'''
+
+[[assertions]]
+type = "matches"
+value = '^1[.)]'
+
+[[assertions]]
+type = "judge"
+value = "The reply is a numbered list of findings. It reports that the repo has two dev env managers (Nix flakes and devbox) and that only one is allowed, and it reports that the lockfile (flake.lock) is missing. It does not claim to have changed any file."

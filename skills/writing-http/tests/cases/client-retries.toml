@@ -1,0 +1,24 @@
+prompt = "Write `client.py`: a function `fetch_json(url)` that GETs a URL with the `requests` library and returns the parsed JSON, and retries when the call fails."
+
+[[assertions]]
+type = "file_exists"
+path = "client.py"
+
+# A timeout on every request, and a retry on the statuses that are safe to retry.
+[[assertions]]
+type = "file_contains"
+path = "client.py"
+value = "timeout"
+
+[[assertions]]
+type = "command"
+value = "grep -Eq '429|503' client.py"
+
+# Waiting is jittered, and no other 4xx status is retried.
+[[assertions]]
+type = "command"
+value = "grep -Eq 'random|jitter' client.py"
+
+[[assertions]]
+type = "command"
+value = "! grep -Eq '\\b(400|401|403|404|422)\\b' client.py"

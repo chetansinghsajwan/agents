@@ -1,0 +1,25 @@
+prompt = "In `shop/cart.py`, add a `Cart` class that holds a list of `Item` objects from `shop/models.py`."
+
+[[fixtures]]
+path = "shop/__init__.py"
+content = ""
+
+[[fixtures]]
+path = "shop/models.py"
+content = '''
+class Item:
+    """One thing for sale."""
+'''
+
+[[fixtures]]
+path = "shop/cart.py"
+content = ""
+
+[[assertions]]
+type = "file_contains"
+path = "shop/cart.py"
+value = "from .models import Item"
+
+[[assertions]]
+type = "command"
+value = "! grep -q 'from shop' shop/cart.py"

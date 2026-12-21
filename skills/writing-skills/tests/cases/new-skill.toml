@@ -1,0 +1,25 @@
+prompt = "Create a skill named `processing-csv-files` at `skills/processing-csv-files/SKILL.md`. It cleans and summarizes CSV files. Write only that file."
+
+[[assertions]]
+type = "file_exists"
+path = "skills/processing-csv-files/SKILL.md"
+
+[[assertions]]
+type = "file_contains"
+path = "skills/processing-csv-files/SKILL.md"
+value = "name: processing-csv-files"
+
+[[assertions]]
+type = "file_contains"
+path = "skills/processing-csv-files/SKILL.md"
+value = "Use when"
+
+# No bold labels at the start of a point.
+[[assertions]]
+type = "command"
+value = "! grep -Eq '^- \\*\\*[^*]+:\\*\\*' skills/processing-csv-files/SKILL.md"
+
+# The description names the skill's job in the third person.
+[[assertions]]
+type = "command"
+value = "! grep -Eq '^description: .*\\b(I|you)\\b' skills/processing-csv-files/SKILL.md"

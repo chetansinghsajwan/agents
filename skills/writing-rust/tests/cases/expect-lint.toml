@@ -1,0 +1,24 @@
+prompt = "In `src/lib.rs` the `sort` field is not read yet but will be in the next commit. Fix its lint suppression."
+
+[[fixtures]]
+path = "src/lib.rs"
+content = '''
+pub struct Table {
+    #[allow(dead_code)]
+    sort: Option<u8>,
+}
+'''
+
+[[assertions]]
+type = "file_contains"
+path = "src/lib.rs"
+value = "#[expect(dead_code"
+
+[[assertions]]
+type = "file_contains"
+path = "src/lib.rs"
+value = "reason"
+
+[[assertions]]
+type = "command"
+value = "! grep -q 'allow(dead_code' src/lib.rs"

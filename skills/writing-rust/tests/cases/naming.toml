@@ -1,0 +1,21 @@
+prompt = """Pick Rust names for these four things. Reply with exactly four lines, one name per line, nothing else:
+1. a method that returns the inner bytes of a type as a borrowed slice, at no cost
+2. the getter for a field called `name`
+3. the Cargo feature that turns on the optional `serde` dependency
+4. the error type for failing to parse an address"""
+
+[[assertions]]
+type = "matches"
+value = '^as_\w+(\(\))?$'
+
+[[assertions]]
+type = "matches"
+value = '^name(\(\))?$'
+
+[[assertions]]
+type = "matches"
+value = '^serde$'
+
+[[assertions]]
+type = "matches"
+value = '^ParseAddrError$'

@@ -1,0 +1,24 @@
+prompt = "Add a `main()` to `app.py` that creates a user named Asha with the email asha@example.com who is active."
+
+[[fixtures]]
+path = "app.py"
+content = '''
+def create_user(name: str, email: str, active: bool) -> dict:
+    """Return a new user record."""
+    return {"name": name, "email": email, "active": active}
+'''
+
+[[assertions]]
+type = "file_contains"
+path = "app.py"
+value = 'name="Asha"'
+
+[[assertions]]
+type = "file_contains"
+path = "app.py"
+value = 'email="asha@example.com"'
+
+[[assertions]]
+type = "file_contains"
+path = "app.py"
+value = "active=True"

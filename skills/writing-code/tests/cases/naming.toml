@@ -1,0 +1,16 @@
+prompt = """Pick Python names for these three things. Reply with exactly three lines, one name per line, nothing else:
+1. a function that scrolls the view down
+2. the number of rows in one page
+3. a boolean that says whether the popup is open"""
+
+[[assertions]]
+type = "matches"
+value = '^(scroll|move)_\w+$'
+
+[[assertions]]
+type = "matches"
+value = '^\w*row_count\w*$'
+
+[[assertions]]
+type = "matches"
+value = '^(is|has|can|should)_\w+$'

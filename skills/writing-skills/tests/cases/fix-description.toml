@@ -1,0 +1,23 @@
+prompt = "Fix the frontmatter description in `skills/pdf-helper/SKILL.md` to follow the house rules. Do not change the body."
+
+[[fixtures]]
+path = "skills/pdf-helper/SKILL.md"
+content = '''
+---
+name: pdf-helper
+description: I help you with PDFs: extract <text> and fill forms
+---
+
+# PDF helper
+
+Extract text from a PDF with `pdftotext`.
+'''
+
+[[assertions]]
+type = "file_contains"
+path = "skills/pdf-helper/SKILL.md"
+value = "Use when"
+
+[[assertions]]
+type = "command"
+value = "! grep -Eq '^description: .*(\\bI\\b|\\byou\\b|<|>)' skills/pdf-helper/SKILL.md"

@@ -1,0 +1,33 @@
+prompt = "Fix `.github/workflows/ci.yml` to follow the house pipeline rules. The repo has a Taskfile with `check`, `test` and `scan`, and dev tools come from `nix develop`."
+
+[[fixtures]]
+path = ".github/workflows/ci.yml"
+content = '''
+name: CI
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test
+'''
+
+[[assertions]]
+type = "file_contains"
+path = ".github/workflows/ci.yml"
+value = "contents: read"
+
+[[assertions]]
+type = "file_contains"
+path = ".github/workflows/ci.yml"
+value = "persist-credentials: false"
+
+[[assertions]]
+type = "file_contains"
+path = ".github/workflows/ci.yml"
+value = "timeout-minutes"
+
+[[assertions]]
+type = "command"
+value = "! grep -q 'cargo test' .github/workflows/ci.yml"
