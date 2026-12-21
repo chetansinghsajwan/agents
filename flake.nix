@@ -12,13 +12,21 @@
                 ".agents/skills"
                 ".claude/skills"
             ];
+
+            # The tests sit inside each skill but are not part of what an agent installs.
+            installable = name:
+                builtins.path {
+                    inherit name;
+                    path = ./skills/${name};
+                    filter = path: _type: baseNameOf path != "tests";
+                };
         in {
             home.file = lib.listToAttrs (
                 lib.concatMap (
                     name:
                         map (root: {
                             name = "${root}/${name}";
-                            value.source = ./skills/${name};
+                            value.source = installable name;
                         })
                         roots
                 ) names
