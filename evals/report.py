@@ -122,7 +122,7 @@ def save_results(*, results: list[CaseResult], run_dir: Path, rate: Rate | None)
             "rate": rate.describe() if rate else None,
             "cost_usd": result.cost_usd,
             "cost_inr": result.cost_usd * rate.usd_inr if rate else None,
-            "tokens": asdict(result.usage) | {"total": result.usage.total},
+            "tokens": asdict(result.usage) | {"new": result.usage.new, "total": result.usage.total},
             "duration_s": result.duration_s,
             "assertions": [
                 {

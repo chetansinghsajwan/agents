@@ -85,7 +85,8 @@ doing. Set `--log` or `LOG_LEVEL` (`debug`, `info`, `warn`, `error`; default `in
 `json`; default `text`). The text format is coloured on a terminal, unless `NO_COLOR` is set, and
 `FORCE_COLOR` colours it anywhere.
 
-Costs print as tokens, dollars and rupees. The USD to INR rate is fetched from frankfurter.dev (European
+Costs print as new tokens (input, cache write and output), cache reads, dollars and rupees. Cache reads are
+kept apart because every agent turn re-reads the conversation, so they count turns more than work. The USD to INR rate is fetched from frankfurter.dev (European
 Central Bank reference rates) when a run starts, and the report names the rate and its date. Pass
 `--usd-inr` or set `USD_INR` to use your own, or when you are offline. A dry run needs no rate.
 
