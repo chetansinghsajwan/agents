@@ -77,8 +77,14 @@ task check                                     # format and lint
 ```
 
 `task eval` flags: `--skill`, `--case`, `--log` (the lowest log level, same as `LOG_LEVEL`, which it overrides), `--model` (default `claude-sonnet-5-5`), `--judge-model`
-(default: the same as `--model`), `--jobs`, `--repeat` (default 3), `--usd-inr`, `--list` and `--dry-run` (which runs each case once). A dry run builds each workspace and validates the assertions (such as regexes) without calling the agent or the judge, so it costs nothing. Results are saved as
+(default: the same as `--model`), `--jobs`, `--repeat` (default 3), `--database-url` (or `DATABASE_URL`), `--no-record`, `--usd-inr`, `--list` and `--dry-run` (which runs each case once). A dry run builds each workspace and validates the assertions (such as regexes) without calling the agent or the judge, so it costs nothing. Results are saved as
 `.tmp/evals/<timestamp>/results.json`, beside each case's workspace.
+
+Every real run is stored in Postgres, one row per run of a case, with the git commit, the skill hash,
+the case hash, the model, tokens, cost in USD and INR, and the failed assertions. The answer is kept for
+failed runs only. `task db-start` runs a local Postgres in `.tmp/postgres` (`task db-stop` stops it), and
+that is the default. For another database, set `DATABASE_URL` or pass `--database-url`. A dry run and
+`--no-record` store nothing. If the database is down, the run stops before it spends any tokens.
 
 Logs go to standard output, and each step is logged before it runs, so you see what a slow case is
 doing. Set `--log` or `LOG_LEVEL` (`debug`, `info`, `warn`, `error`; default `info`) and `LOG_FORMAT` (`text` or

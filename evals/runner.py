@@ -37,6 +37,8 @@ class CaseResult:
         dry_run: Whether the agent was skipped, so the assertions were only validated.
         repeat: Which run of the case this is, counting from 1.
         repeats: How many times the case runs.
+        tools_used: The names of the tools the agent called, in order.
+        skills_loaded: The skills the agent loaded, in order.
     """
 
     case: Case
@@ -50,6 +52,8 @@ class CaseResult:
     dry_run: bool = False
     repeat: int = 1
     repeats: int = 1
+    tools_used: tuple[str, ...] = ()
+    skills_loaded: tuple[str, ...] = ()
 
     @property
     def passed(self) -> bool:
@@ -195,6 +199,8 @@ def _run_case(
         dry_run=dry_run,
         repeat=repeat,
         repeats=repeats,
+        tools_used=run.tools_used,
+        skills_loaded=run.skills_loaded,
     )
 
 

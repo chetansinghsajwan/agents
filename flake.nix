@@ -73,6 +73,12 @@
                         ruff
                         ty
 
+                        # The local Postgres that holds the eval history (task db-start).
+                        postgresql
+
+                        # The local Postgres that holds the eval history (task db-start).
+                        postgresql
+
                         # Formatters and linters for the other languages.
                         alejandra
                         statix

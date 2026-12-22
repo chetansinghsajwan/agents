@@ -5,6 +5,9 @@ from pathlib import Path
 
 from .case import Case
 
+# What an agent does not get when it installs a skill: the tests and the bytecode.
+NOT_INSTALLED: tuple[str, ...] = ("tests", "__pycache__")
+
 
 def build_workspace(*, root: Path, case: Case, workspace: Path) -> None:
     """Create the workspace of a case.
@@ -36,7 +39,7 @@ def build_workspace(*, root: Path, case: Case, workspace: Path) -> None:
     shutil.copytree(
         src=root / "skills" / case.skill,
         dst=workspace / ".claude" / "skills" / case.skill,
-        ignore=shutil.ignore_patterns("tests", "__pycache__"),
+        ignore=shutil.ignore_patterns(*NOT_INSTALLED),
     )
 
     for fixture in case.fixtures:

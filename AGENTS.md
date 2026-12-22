@@ -13,7 +13,7 @@ a real agent against each skill. A Nix flake links the skills into `~/.agents/sk
 - `skills/<name>/` — one skill: `SKILL.md`, optional `references/`, `scripts/`, `assets/`, and
   `tests/cases/*.toml` for its evals.
 - `evals/` — the eval framework (`case`, `discover`, `workspace`, `agent`, `checks`, `judge`,
-  `static`, `runner`, `report`, `logs`, `log_format`, `cli`). Run it with `task eval`.
+  `static`, `provenance`, `history`, `runner`, `report`, `logs`, `log_format`, `cli`). Run it with `task eval`.
 - `flake.nix` — the Home Manager module (`homeModules.default`, which skips `tests/` folders) and
   the dev shell.
 - `Taskfile.yml`, `.config/hk.pkl` — tasks, formatters, linters and git hooks.
@@ -29,6 +29,7 @@ Run inside `nix develop`.
 - `task test` — the framework's tests.
 - `task eval -- --skill <name>` — run the evals against a live agent. It costs tokens, so run the
   cases that cover your change, not everything.
+- `task db-start` / `task db-stop` — the local Postgres that stores the eval history.
 - `task scan` — dependency, secret and SAST scans.
 
 ## Conventions

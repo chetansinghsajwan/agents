@@ -8,18 +8,23 @@ from typing import Annotated
 import typer
 
 from .discover import find_cases
+from .history import HistoryError, connect, record_result, start_run
 from .logs import LogLevel, get_logger, setup_logging
+from .provenance import git_state, hash_file, hash_skill
 from .rates import Rate, RateError, fetch_usd_inr
 from .report import all_cases_passed, format_result, format_summary, save_results
-from .runner import new_run_dir, run_cases
+from .runner import CaseResult, new_run_dir, run_cases
 from .static import check_size
 
 DEFAULT_MODEL: str = "claude-sonnet-5-5"
 
+REPO_ROOT: Path = Path(__file__).resolve().parent.parent
+
+# The local Postgres that `task db-start` runs, on a Unix socket in the repo's .tmp.
+DEFAULT_DATABASE_URL: str = f"postgresql://evals@/evals?host={REPO_ROOT}/.tmp/postgres/sock"
+
 # The agent's answers vary, so each case runs this many times unless told otherwise.
 DEFAULT_REPEATS: int = 3
-
-REPO_ROOT: Path = Path(__file__).resolve().parent.parent
 
 log = get_logger(name=__name__)
 
@@ -87,6 +92,16 @@ def main(
             help="Build the workspaces and validate the assertions without calling the agent or the judge, at no cost."
         ),
     ] = False,
+    database_url: Annotated[
+        str,
+        typer.Option(
+            envvar="DATABASE_URL",
+            help="The Postgres that stores the history. Default: the local one that `task db-start` runs.",
+        ),
+    ] = DEFAULT_DATABASE_URL,
+    no_record: Annotated[
+        bool, typer.Option("--no-record", help="Do not store this run in the history database.")
+    ] = False,
     usd_inr: Annotated[
         float | None,
         typer.Option(
@@ -102,8 +117,9 @@ def main(
 ) -> None:
     """Run the eval cases of the skills against a live agent, or list them.
 
-    Checks the size of each skill first. Exits 0 when every skill fits and every case passed, 1 when one
-    did not and 2 for a bad request. A dry run runs each case once, since nothing varies.
+    Stores every run in the history database unless --dry-run or --no-record is given. Checks the
+    size of each skill first. Exits 0 when every skill fits and every case passed, 1 when one did
+    not and 2 for a bad request. A dry run runs each case once, since nothing varies.
     """
     try:
         setup_logging(level=log_level, log_format=os.environ.get("LOG_FORMAT", "text"), color=_use_color())
@@ -125,7 +141,16 @@ def main(
     rate = _resolve_rate(usd_inr=usd_inr, dry_run=dry_run)
     judge = judge_model or model
     repeats = 1 if dry_run else repeat
-    sizes_fit = _check_sizes(skills=sorted({item.skill for item in cases}))
+    skills = sorted({item.skill for item in cases})
+
+    history = None
+    if not (dry_run or no_record):
+        try:
+            history = connect(url=database_url)
+        except HistoryError as error:
+            raise _fail(message=f"{error}. Run `task db-start`, pass --database-url, or pass --no-record.") from error
+
+    sizes_fit = _check_sizes(skills=skills)
     run_dir = new_run_dir(root=REPO_ROOT)
     log.info(
         "evals started",
@@ -139,6 +164,41 @@ def main(
         log_level=log_level.value,
         run_dir=str(run_dir),
     )
+    run_id = ""
+    if history is not None:
+        commit, dirty = git_state(root=REPO_ROOT)
+        try:
+            run_id = start_run(
+                connection=history,
+                git_commit=commit,
+                git_dirty=dirty,
+                model=model,
+                judge_model=judge,
+                repeats=repeats,
+                rate=rate,
+            )
+        except HistoryError as error:
+            raise _fail(message=str(error)) from error
+        log.info("history run started", history_run=run_id, git_commit=commit, git_dirty=dirty)
+    skill_hashes = {name: hash_skill(skill_dir=REPO_ROOT / "skills" / name) for name in skills}
+
+    def done(*, result: CaseResult) -> None:
+        """Print a finished run and store it, and keep going if the store fails."""
+        typer.echo(format_result(result=result, rate=rate))
+        if history is None:
+            return
+        try:
+            record_result(
+                connection=history,
+                run_id=run_id,
+                result=result,
+                rate=rate,
+                skill_hash=skill_hashes[result.case.skill],
+                case_hash=hash_file(path=result.case.source),
+            )
+        except HistoryError as error:
+            log.error("history write failed", error=str(error))
+
     results = run_cases(
         cases=cases,
         root=REPO_ROOT,
@@ -146,7 +206,7 @@ def main(
         model=model,
         judge_model=judge,
         jobs=jobs,
-        on_done=lambda *, result: typer.echo(format_result(result=result, rate=rate)),
+        on_done=done,
         dry_run=dry_run,
         repeats=repeats,
     )
@@ -154,5 +214,8 @@ def main(
 
     typer.echo(format_summary(results=results, rate=rate))
     typer.echo(f"saved to {saved}")
+    if history is not None:
+        history.close()
+        typer.echo(f"stored in the history as run {run_id}")
     if not (sizes_fit and all_cases_passed(results=results)):
         raise typer.Exit(code=1)

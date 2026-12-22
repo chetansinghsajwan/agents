@@ -28,6 +28,32 @@ tasks:
     desc: Run the skill evals against a live agent, which costs tokens. Pass flags after `--`, for example `task eval -- --skill writing-commit-messages`.
     cmds:
       - uv run --locked python -m evals {{.CLI_ARGS}}
+  db-start:
+    desc: Start the local Postgres that holds the eval history, creating it on the first run.
+    cmds:
+      - test -d .tmp/postgres/data || initdb --pgdata .tmp/postgres/data --username evals --auth trust --encoding UTF8 > /dev/null
+      - mkdir -p .tmp/postgres/sock
+      - >-
+        pg_ctl --pgdata .tmp/postgres/data --log .tmp/postgres/log --wait -o "-c listen_addresses= -c unix_socket_directories={{.ROOT_DIR}}/.tmp/postgres/sock" start
+      - >-
+        psql --host {{.ROOT_DIR}}/.tmp/postgres/sock --username evals --dbname postgres --tuples-only --command "select 1 from pg_database where datname = 'evals'" | grep -q 1 || createdb --host {{.ROOT_DIR}}/.tmp/postgres/sock --username evals evals
+  db-stop:
+    desc: Stop the local Postgres. The history stays in .tmp/postgres.
+    cmds:
+      - pg_ctl --pgdata .tmp/postgres/data --wait stop
+  db-start:
+    desc: Start the local Postgres that holds the eval history, creating it on the first run.
+    cmds:
+      - test -d .tmp/postgres/data || initdb --pgdata .tmp/postgres/data --username evals --auth trust --encoding UTF8 > /dev/null
+      - mkdir -p .tmp/postgres/sock
+      - >-
+        pg_ctl --pgdata .tmp/postgres/data --log .tmp/postgres/log --wait -o "-c listen_addresses= -c unix_socket_directories={{.ROOT_DIR}}/.tmp/postgres/sock" start
+      - >-
+        psql --host {{.ROOT_DIR}}/.tmp/postgres/sock --username evals --dbname postgres --tuples-only --command "select 1 from pg_database where datname = 'evals'" | grep -q 1 || createdb --host {{.ROOT_DIR}}/.tmp/postgres/sock --username evals evals
+  db-stop:
+    desc: Stop the local Postgres. The history stays in .tmp/postgres.
+    cmds:
+      - pg_ctl --pgdata .tmp/postgres/data --wait stop
   scan:
     desc: Run the vulnerability scanners.
     cmds:

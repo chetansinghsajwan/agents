@@ -3,7 +3,12 @@ name = "agent-evals"
 version = "0.1.0"
 description = "Evals that run an agent against each skill in this repo."
 requires-python = ">=3.12"
-dependencies = ["beartype>=0.19", "certifi>=2026.11.20", "typer>=0.29.5"]
+dependencies = [
+  "beartype>=0.19",
+  "certifi>=2026.11.20",
+  "psycopg[binary]>=3.2",
+  "typer>=0.29.5",
+]
 
 [dependency-groups]
 dev = ["pytest>=8"]
