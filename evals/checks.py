@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .agent import AgentRun
 from .case import Assertion, AssertionKind
 from .cost import Usage
 from .judge import Verdict
@@ -35,12 +36,12 @@ class Outcome:
     usage: Usage = field(default_factory=Usage)
 
 
-def check(*, assertion: Assertion, output: str, workspace: Path, judge: Judge) -> Outcome:
+def check(*, assertion: Assertion, run: AgentRun, workspace: Path, judge: Judge) -> Outcome:
     """Run one assertion.
 
     Args:
         assertion: What to check.
-        output: The agent's final answer.
+        run: What the agent produced: its final answer and the tools and skills it called.
         workspace: The folder the agent worked in.
         judge: Grades the answer against a rubric, for `judge` assertions.
 
@@ -49,10 +50,11 @@ def check(*, assertion: Assertion, output: str, workspace: Path, judge: Judge) -
 
     Example:
         >>> a = Assertion(kind=AssertionKind.CONTAINS, value="hi")
-        >>> check(assertion=a, output="oh hi", workspace=Path("."), judge=lambda *, rubric: None).passed
+        >>> check(assertion=a, run=AgentRun(output="oh hi", cost_usd=0.0), workspace=Path("."), judge=print).passed
         True
     """
     kind = assertion.kind
+    output = run.output
 
     if kind is AssertionKind.CONTAINS:
         return _result(
@@ -96,6 +98,34 @@ def check(*, assertion: Assertion, output: str, workspace: Path, judge: Judge) -
     if kind is AssertionKind.COMMAND:
         return _run_command(assertion=assertion, workspace=workspace)
 
+    if kind is AssertionKind.SKILL_LOADED:
+        return _result(
+            assertion=assertion,
+            passed=_was_loaded(name=assertion.value, loaded=run.skills_loaded),
+            detail=f"skill {assertion.value!r} was not loaded, loaded: {list(run.skills_loaded)}",
+        )
+
+    if kind is AssertionKind.SKILL_NOT_LOADED:
+        return _result(
+            assertion=assertion,
+            passed=not _was_loaded(name=assertion.value, loaded=run.skills_loaded),
+            detail=f"skill {assertion.value!r} was loaded",
+        )
+
+    if kind is AssertionKind.TOOL_USED:
+        return _result(
+            assertion=assertion,
+            passed=assertion.value in run.tools_used,
+            detail=f"tool {assertion.value!r} was not used, used: {list(run.tools_used)}",
+        )
+
+    if kind is AssertionKind.TOOL_ORDER:
+        return _result(
+            assertion=assertion,
+            passed=_in_order(names=[name.strip() for name in assertion.value.split(",")], calls=run.tools_used),
+            detail=f"tools {assertion.value!r} were not used in that order, used: {list(run.tools_used)}",
+        )
+
     verdict = judge(rubric=assertion.value)
     return Outcome(
         assertion=assertion,
@@ -104,6 +134,24 @@ def check(*, assertion: Assertion, output: str, workspace: Path, judge: Judge) -
         cost_usd=verdict.cost_usd,
         usage=verdict.usage,
     )
+
+
+def _was_loaded(*, name: str, loaded: tuple[str, ...]) -> bool:
+    """Say whether a skill was loaded. A plugin skill is listed as `plugin:name`, so the part after the colon counts."""
+    return any(item == name or item.endswith(f":{name}") for item in loaded)
+
+
+def _in_order(*, names: list[str], calls: tuple[str, ...]) -> bool:
+    """Say whether the names appear in the calls in that order, with other calls allowed between them.
+
+    Example:
+        >>> _in_order(names=["Read", "Write"], calls=("Read", "Grep", "Write"))
+        True
+        >>> _in_order(names=["Write", "Read"], calls=("Read", "Write"))
+        False
+    """
+    remaining = iter(calls)
+    return all(name in remaining for name in names)
 
 
 def _result(*, assertion: Assertion, passed: bool, detail: str) -> Outcome:

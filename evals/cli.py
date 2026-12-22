@@ -10,10 +10,14 @@ import typer
 from .discover import find_cases
 from .logs import LogLevel, get_logger, setup_logging
 from .rates import Rate, RateError, fetch_usd_inr
-from .report import format_result, format_summary, save_results
+from .report import all_cases_passed, format_result, format_summary, save_results
 from .runner import new_run_dir, run_cases
+from .static import check_size
 
 DEFAULT_MODEL: str = "claude-sonnet-5-5"
+
+# The agent's answers vary, so each case runs this many times unless told otherwise.
+DEFAULT_REPEATS: int = 3
 
 REPO_ROOT: Path = Path(__file__).resolve().parent.parent
 
@@ -33,6 +37,18 @@ def _fail(*, message: str) -> typer.Exit:
     """Print an error to standard error and return the exit that stops the command with code 2."""
     typer.echo(f"error: {message}", err=True)
     return typer.Exit(code=2)
+
+
+def _check_sizes(*, skills: list[str]) -> bool:
+    """Check the size of each skill, print a line per skill, and say whether all of them fit."""
+    fits = True
+    for name in skills:
+        problems = check_size(skill_dir=REPO_ROOT / "skills" / name)
+        typer.echo(f"{'FAIL' if problems else 'PASS'}  {name}/size")
+        for problem in problems:
+            typer.echo(f"      {problem}")
+        fits = fits and not problems
+    return fits
 
 
 def _resolve_rate(*, usd_inr: float | None, dry_run: bool) -> Rate | None:
@@ -59,7 +75,11 @@ def main(
     judge_model: Annotated[
         str | None, typer.Option(help="The model that grades judge assertions. Default: --model.")
     ] = None,
-    jobs: Annotated[int, typer.Option(min=1, help="How many cases run at once.")] = 1,
+    jobs: Annotated[int, typer.Option(min=1, help="How many runs go at once.")] = 1,
+    repeat: Annotated[
+        int,
+        typer.Option(min=1, help="How many times each case runs. A case passes when more than half of its runs do."),
+    ] = DEFAULT_REPEATS,
     list_cases: Annotated[bool, typer.Option("--list", help="List the cases and exit.")] = False,
     dry_run: Annotated[
         bool,
@@ -82,7 +102,8 @@ def main(
 ) -> None:
     """Run the eval cases of the skills against a live agent, or list them.
 
-    Exits 0 when every case passed, 1 when one failed and 2 for a bad request.
+    Checks the size of each skill first. Exits 0 when every skill fits and every case passed, 1 when one
+    did not and 2 for a bad request. A dry run runs each case once, since nothing varies.
     """
     try:
         setup_logging(level=log_level, log_format=os.environ.get("LOG_FORMAT", "text"), color=_use_color())
@@ -103,6 +124,8 @@ def main(
 
     rate = _resolve_rate(usd_inr=usd_inr, dry_run=dry_run)
     judge = judge_model or model
+    repeats = 1 if dry_run else repeat
+    sizes_fit = _check_sizes(skills=sorted({item.skill for item in cases}))
     run_dir = new_run_dir(root=REPO_ROOT)
     log.info(
         "evals started",
@@ -111,6 +134,7 @@ def main(
         judge_model=judge,
         dry_run=dry_run,
         jobs=jobs,
+        repeats=repeats,
         usd_inr=rate.usd_inr if rate else None,
         log_level=log_level.value,
         run_dir=str(run_dir),
@@ -124,10 +148,11 @@ def main(
         jobs=jobs,
         on_done=lambda *, result: typer.echo(format_result(result=result, rate=rate)),
         dry_run=dry_run,
+        repeats=repeats,
     )
     saved = save_results(results=results, run_dir=run_dir, rate=rate)
 
     typer.echo(format_summary(results=results, rate=rate))
     typer.echo(f"saved to {saved}")
-    if not all(result.passed for result in results):
+    if not (sizes_fit and all_cases_passed(results=results)):
         raise typer.Exit(code=1)

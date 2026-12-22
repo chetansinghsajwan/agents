@@ -35,6 +35,8 @@ class CaseResult:
         usage: The tokens the agent and the judges used.
         duration_s: How long the case took.
         dry_run: Whether the agent was skipped, so the assertions were only validated.
+        repeat: Which run of the case this is, counting from 1.
+        repeats: How many times the case runs.
     """
 
     case: Case
@@ -46,6 +48,8 @@ class CaseResult:
     duration_s: float
     usage: Usage = field(default_factory=Usage)
     dry_run: bool = False
+    repeat: int = 1
+    repeats: int = 1
 
     @property
     def passed(self) -> bool:
@@ -64,6 +68,8 @@ def run_case(
     position: int = 1,
     total: int = 1,
     dry_run: bool = False,
+    repeat: int = 1,
+    repeats: int = 1,
 ) -> CaseResult:
     """Run one case in a fresh workspace under the run folder.
 
@@ -77,6 +83,8 @@ def run_case(
         position: Where this case starts in the run, counting from 1, for the progress line.
         total: How many cases the run has.
         dry_run: Skip the agent and the judge, and only validate the assertions. Costs nothing.
+        repeat: Which run of the case this is, counting from 1. Each run gets its own workspace.
+        repeats: How many times the case runs.
 
     Returns:
         The result. An agent failure is recorded in `error`, not raised, so other cases still run.
@@ -92,6 +100,8 @@ def run_case(
             agent=agent,
             progress=progress_prefix(position=position, total=total),
             dry_run=dry_run,
+            repeat=repeat,
+            repeats=repeats,
         )
     finally:
         CASE.reset(token)
@@ -107,16 +117,20 @@ def _run_case(
     agent: Agent,
     progress: str,
     dry_run: bool,
+    repeat: int,
+    repeats: int,
 ) -> CaseResult:
     """Run one case with its name in the log context. Each step is logged before it runs."""
     started = time.monotonic()
-    workspace = run_dir / case.skill / case.name
+    workspace = run_dir / case.skill / case.name / f"run-{repeat}"
 
     log.info(
         f"{progress} case started",
         tools=list(case.tools),
         timeout_s=case.timeout_s,
         assertion_count=len(case.assertions),
+        repeat=repeat,
+        repeats=repeats,
     )
     build_workspace(root=root, case=case, workspace=workspace)
     log.debug("workspace built", workspace=str(workspace), fixture_count=len(case.fixtures))
@@ -144,6 +158,8 @@ def _run_case(
                 workspace=workspace,
                 cost_usd=0.0,
                 duration_s=time.monotonic() - started,
+                repeat=repeat,
+                repeats=repeats,
             )
 
     def judge(*, rubric: str) -> Verdict:
@@ -162,7 +178,7 @@ def _run_case(
             outcomes.append(check_dry(assertion=assertion))
             continue
         try:
-            outcomes.append(check(assertion=assertion, output=run.output, workspace=workspace, judge=judge))
+            outcomes.append(check(assertion=assertion, run=run, workspace=workspace, judge=judge))
         except AgentError as error:
             log.warn("judge failed", error=str(error), error_type=type(error).__name__)
             outcomes.append(Outcome(assertion=assertion, passed=False, detail=f"judge failed: {error}"))
@@ -177,6 +193,8 @@ def _run_case(
         usage=sum((outcome.usage for outcome in outcomes), start=run.usage),
         duration_s=time.monotonic() - started,
         dry_run=dry_run,
+        repeat=repeat,
+        repeats=repeats,
     )
 
 
@@ -191,8 +209,9 @@ def run_cases(
     agent: Agent = run_agent,
     on_done: Callable[..., None] | None = None,
     dry_run: bool = False,
+    repeats: int = 1,
 ) -> list[CaseResult]:
-    """Run many cases, up to `jobs` at once.
+    """Run many cases, each `repeats` times, up to `jobs` runs at once.
 
     Args:
         cases: The cases to run.
@@ -204,16 +223,19 @@ def run_cases(
         agent: Runs the agent. Replaced in tests.
         on_done: Called as `on_done(result=...)` the moment a case finishes, for live progress.
         dry_run: Skip the agent and the judge, and only validate the assertions. Costs nothing.
+        repeats: How many times each case runs, since the agent's answers vary from run to run.
 
     Returns:
-        One result per case, in the order of `cases`.
+        One result per run, grouped by case in the order of `cases`.
     """
     # Numbers the cases in the order they actually start, which is not the list order when jobs > 1.
     # `next` on a count is atomic in CPython, so the workers need no lock.
     starts = itertools.count(start=1)
 
-    def start(*, case: Case) -> CaseResult:
-        """Run a case under the next start number."""
+    runs = [(case, repeat) for case in cases for repeat in range(1, repeats + 1)]
+
+    def start(*, case: Case, repeat: int) -> CaseResult:
+        """Run one run of a case under the next start number."""
         return run_case(
             case=case,
             root=root,
@@ -222,12 +244,14 @@ def run_cases(
             judge_model=judge_model,
             agent=agent,
             position=next(starts),
-            total=len(cases),
+            total=len(runs),
             dry_run=dry_run,
+            repeat=repeat,
+            repeats=repeats,
         )
 
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        futures = [pool.submit(start, case=case) for case in cases]
+        futures = [pool.submit(start, case=case, repeat=repeat) for case, repeat in runs]
         if on_done is not None:
             for future in as_completed(futures):
                 on_done(result=future.result())

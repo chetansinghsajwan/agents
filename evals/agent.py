@@ -33,11 +33,74 @@ class AgentRun:
         output: The agent's final answer.
         cost_usd: What the run cost, as the CLI reports it.
         usage: The tokens the run used.
+        tools_used: The names of the tools the agent called, in order.
+        skills_loaded: The skills the agent loaded, in order.
     """
 
     output: str
     cost_usd: float
     usage: Usage = field(default_factory=Usage)
+    tools_used: tuple[str, ...] = ()
+    skills_loaded: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Stream:
+    """What one run's event stream held.
+
+    Attributes:
+        reply: The final `result` event, empty if the stream had none.
+        tools_used: The names of the tools the agent called, in order.
+        skills_loaded: The skills the agent loaded, in order.
+    """
+
+    reply: dict
+    tools_used: tuple[str, ...]
+    skills_loaded: tuple[str, ...]
+
+
+def read_stream(*, stdout: str) -> Stream:
+    r"""Read the `stream-json` output of a run: the final result and the tools the agent called.
+
+    Lines that are not JSON are skipped. Calls made by a subagent are left out, since only the
+    agent under test counts.
+
+    Args:
+        stdout: The CLI's standard output, one JSON event per line.
+
+    Returns:
+        The final result event and the tool and skill names in call order.
+
+    Example:
+        >>> call = '{"type": "tool_use", "name": "Skill", "input": {"skill": "s"}}'
+        >>> lines = [
+        ...     '{"type": "assistant", "message": {"content": [' + call + "]}}",
+        ...     '{"type": "result", "result": "done"}',
+        ... ]
+        >>> stream = read_stream(stdout="\n".join(lines))
+        >>> (stream.reply["result"], stream.tools_used, stream.skills_loaded)
+        ('done', ('Skill',), ('s',))
+    """
+    reply: dict = {}
+    tools: list[str] = []
+    skills: list[str] = []
+    for line in stdout.splitlines():
+        try:
+            event = json.loads(s=line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        if event.get("type") == "result":
+            reply = event
+        elif event.get("type") == "assistant" and event.get("parent_tool_use_id") is None:
+            for block in event.get("message", {}).get("content", []):
+                if block.get("type") != "tool_use":
+                    continue
+                tools.append(block["name"])
+                if block["name"] == "Skill":
+                    skills.append(block.get("input", {}).get("skill", ""))
+    return Stream(reply=reply, tools_used=tuple(tools), skills_loaded=tuple(skills))
 
 
 def run_agent(
@@ -60,16 +123,17 @@ def run_agent(
         executable: The Claude Code CLI to run.
 
     Returns:
-        The final answer and the cost.
+        The final answer, the cost, and the tools and skills the agent called.
 
     Raises:
-        AgentError: If the CLI fails, times out or returns output that is not the expected JSON.
+        AgentError: If the CLI fails, times out or ends without a result event.
     """
     command = [
         executable,
         "--print",
         "--output-format",
-        "json",
+        "stream-json",
+        "--verbose",
         "--model",
         model,
         *_ISOLATION_ARGS,
@@ -97,11 +161,11 @@ def run_agent(
     except FileNotFoundError as error:
         raise AgentError(f"cannot run {executable!r}: is Claude Code installed?") from error
 
-    try:
-        reply = json.loads(s=completed.stdout)
-    except json.JSONDecodeError as error:
+    stream = read_stream(stdout=completed.stdout)
+    reply = stream.reply
+    if not reply:
         detail = completed.stderr.strip() or completed.stdout.strip()
-        raise AgentError(f"exit {completed.returncode}, unreadable output: {detail[:300]}") from error
+        raise AgentError(f"exit {completed.returncode}, unreadable output: {detail[:300]}")
 
     if completed.returncode != 0 or reply.get("is_error"):
         raise AgentError(f"exit {completed.returncode}: {reply.get('result', '')[:300]}")
@@ -110,4 +174,6 @@ def run_agent(
         output=reply.get("result", ""),
         cost_usd=float(reply.get("total_cost_usd", 0.0)),
         usage=usage_from_reply(reply=reply),
+        tools_used=stream.tools_used,
+        skills_loaded=stream.skills_loaded,
     )

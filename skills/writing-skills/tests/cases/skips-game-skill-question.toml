@@ -1,0 +1,4 @@
+prompt = """In one sentence, what is a skill tree in a video game?"""
+
+[[assertions]]
+type = "skill_not_loaded"

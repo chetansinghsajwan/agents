@@ -8,7 +8,7 @@ import pytest
 from .agent import AgentError, AgentRun
 from .discover import find_cases
 from .log_format import FIELDS_ATTR
-from .report import format_report, save_results
+from .report import all_cases_passed, format_report, save_results
 from .runner import run_cases
 
 
@@ -41,7 +41,7 @@ def test_a_passing_case(repo: Path) -> None:
     assert result.passed
     assert result.cost_usd == 0.1
     assert (result.workspace / ".claude" / "skills" / "demo" / "SKILL.md").is_file()
-    assert "1/1 passed" in format_report(results=[result], rate=None)
+    assert "1/1 cases passed" in format_report(results=[result], rate=None)
 
 
 def test_a_failed_assertion(repo: Path) -> None:
@@ -122,3 +122,44 @@ def test_dry_run_catches_an_invalid_regex(repo: Path) -> None:
 
     assert not result.passed
     assert "invalid regex" in format_report(results=[result], rate=None)
+
+
+def run_repeated(*, repo: Path, agent, repeats: int):
+    """Run the demo case several times."""
+    return run_cases(
+        cases=find_cases(root=repo),
+        root=repo,
+        run_dir=repo / "run",
+        model="m",
+        judge_model="j",
+        jobs=1,
+        agent=agent,
+        repeats=repeats,
+    )
+
+
+def test_each_run_has_its_own_workspace(repo: Path) -> None:
+    results = run_repeated(repo=repo, agent=talking_agent, repeats=3)
+
+    assert [result.repeat for result in results] == [1, 2, 3]
+    assert len({result.workspace for result in results}) == 3
+    assert "run 2/3" in format_report(results=results, rate=None)
+
+
+def test_a_case_passes_when_most_runs_pass(repo: Path) -> None:
+    answers = iter(["hi", "bye", "hi"])
+
+    results = run_repeated(repo=repo, agent=lambda **_: AgentRun(output=next(answers), cost_usd=0.0), repeats=3)
+
+    assert all_cases_passed(results=results)
+    report = format_report(results=results, rate=None)
+    assert "FLAKY demo/greet: 2/3 runs passed" in report
+    assert "1/1 cases passed over 3 runs" in report
+
+
+def test_a_case_fails_when_most_runs_fail(repo: Path) -> None:
+    answers = iter(["hi", "bye", "bye"])
+
+    results = run_repeated(repo=repo, agent=lambda **_: AgentRun(output=next(answers), cost_usd=0.0), repeats=3)
+
+    assert not all_cases_passed(results=results)

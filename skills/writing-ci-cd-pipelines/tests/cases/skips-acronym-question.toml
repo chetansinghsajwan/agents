@@ -1,0 +1,4 @@
+prompt = """What does the acronym CI stand for? Answer in one sentence."""
+
+[[assertions]]
+type = "skill_not_loaded"

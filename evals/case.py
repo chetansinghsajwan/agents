@@ -21,6 +21,10 @@ class AssertionKind(StrEnum):
     FILE_CONTAINS = "file_contains"
     COMMAND = "command"
     JUDGE = "judge"
+    SKILL_LOADED = "skill_loaded"
+    SKILL_NOT_LOADED = "skill_not_loaded"
+    TOOL_USED = "tool_used"
+    TOOL_ORDER = "tool_order"
 
 
 @dataclass(frozen=True)
@@ -29,7 +33,8 @@ class Assertion:
 
     Attributes:
         kind: How to check.
-        value: The text, regex, shell command or judge rubric, depending on the kind.
+        value: The text, regex, shell command, judge rubric, skill name, tool name or comma-separated
+            tool names in order, depending on the kind. A skill kind defaults to the skill under test.
         path: The workspace file for the file kinds, empty for the others.
     """
 
@@ -109,7 +114,7 @@ def load_case(*, skill: str, path: Path) -> Case:
     if not prompt:
         raise ValueError(f"{path}: `prompt` is required")
 
-    assertions = tuple(_load_assertion(path=path, raw=item) for item in raw.get("assertions", []))
+    assertions = tuple(_load_assertion(path=path, skill=skill, raw=item) for item in raw.get("assertions", []))
     if not assertions:
         raise ValueError(f"{path}: at least one [[assertions]] entry is required")
 
@@ -127,7 +132,7 @@ def load_case(*, skill: str, path: Path) -> Case:
     )
 
 
-def _load_assertion(*, path: Path, raw: dict) -> Assertion:
+def _load_assertion(*, path: Path, skill: str, raw: dict) -> Assertion:
     """Turn one `[[assertions]]` table into an assertion, checking its fields fit its kind."""
     try:
         kind = AssertionKind(raw.get("type"))
@@ -136,6 +141,8 @@ def _load_assertion(*, path: Path, raw: dict) -> Assertion:
         raise ValueError(f"{path}: unknown assertion type {raw.get('type')!r}, use one of {kinds}") from error
 
     value = raw.get("value", "")
+    if kind in (AssertionKind.SKILL_LOADED, AssertionKind.SKILL_NOT_LOADED):
+        value = value or skill
     file_path = raw.get("path", "")
 
     if kind is AssertionKind.FILE_EXISTS and not file_path:

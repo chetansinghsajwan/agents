@@ -1,0 +1,4 @@
+prompt = """Write a Rust function that reads a file and returns its lines as a Vec<String>."""
+
+[[assertions]]
+type = "skill_loaded"

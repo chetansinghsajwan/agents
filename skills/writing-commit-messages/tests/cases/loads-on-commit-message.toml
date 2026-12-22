@@ -1,0 +1,4 @@
+prompt = """Write a commit message for this change: I added a retry with backoff to the HTTP client in src/client.py."""
+
+[[assertions]]
+type = "skill_loaded"

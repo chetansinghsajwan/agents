@@ -51,6 +51,7 @@ value = "x"
         ('prompt = "p"\n', "at least one"),
         ('prompt = "p"\n[[assertions]]\ntype = "nope"\n', "unknown assertion type"),
         ('prompt = "p"\n[[assertions]]\ntype = "contains"\n', "needs `value`"),
+        ('prompt = "p"\n[[assertions]]\ntype = "tool_used"\n', "needs `value`"),
         ('prompt = "p"\n[[assertions]]\ntype = "file_exists"\n', "needs `path`"),
         (
             'prompt = "p"\n[[assertions]]\ntype = "file_contains"\npath = "f"\n',
@@ -67,3 +68,17 @@ def test_rejects_a_bad_case(tmp_path: Path, text: str, message: str) -> None:
 
     with pytest.raises(ValueError, match=message):
         load_case(skill="demo", path=file)
+
+
+def test_a_skill_assertion_defaults_to_the_skill_under_test(tmp_path: Path) -> None:
+    file = write(
+        path=tmp_path / "trigger.toml",
+        text=(
+            'prompt = "p"\n[[assertions]]\ntype = "skill_loaded"\n'
+            '[[assertions]]\ntype = "skill_not_loaded"\nvalue = "other"\n'
+        ),
+    )
+
+    loaded, not_loaded = load_case(skill="demo", path=file).assertions
+
+    assert (loaded.value, not_loaded.value) == ("demo", "other")

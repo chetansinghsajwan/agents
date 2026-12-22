@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from .agent import AgentRun
 from .case import Assertion, AssertionKind
 from .checks import check
 from .judge import Verdict
@@ -13,6 +14,8 @@ def run(
     *,
     kind: AssertionKind,
     output: str = "",
+    tools: tuple[str, ...] = (),
+    skills: tuple[str, ...] = (),
     value: str = "",
     path: str = "",
     workspace: Path,
@@ -26,7 +29,7 @@ def run(
 
     return check(
         assertion=Assertion(kind=kind, value=value, path=path),
-        output=output,
+        run=AgentRun(output=output, cost_usd=0.0, tools_used=tools, skills_loaded=skills),
         workspace=workspace,
         judge=judge,
     )
@@ -72,3 +75,35 @@ def test_judge_assertion_uses_the_verdict(tmp_path: Path) -> None:
     outcome = run(kind=AssertionKind.JUDGE, value="be short", workspace=tmp_path, verdict=verdict)
 
     assert (outcome.passed, outcome.detail, outcome.cost_usd) == (False, "too long", 0.5)
+
+
+@pytest.mark.parametrize(
+    ("kind", "value", "skills", "passed"),
+    [
+        (AssertionKind.SKILL_LOADED, "demo", ("demo",), True),
+        (AssertionKind.SKILL_LOADED, "demo", ("plugin:demo",), True),
+        (AssertionKind.SKILL_LOADED, "demo", ("other",), False),
+        (AssertionKind.SKILL_LOADED, "demo", (), False),
+        (AssertionKind.SKILL_NOT_LOADED, "demo", (), True),
+        (AssertionKind.SKILL_NOT_LOADED, "demo", ("demo",), False),
+    ],
+)
+def test_skill_assertions(
+    tmp_path: Path, kind: AssertionKind, value: str, skills: tuple[str, ...], passed: bool
+) -> None:
+    assert run(kind=kind, value=value, skills=skills, workspace=tmp_path).passed is passed
+
+
+@pytest.mark.parametrize(
+    ("kind", "value", "tools", "passed"),
+    [
+        (AssertionKind.TOOL_USED, "Write", ("Read", "Write"), True),
+        (AssertionKind.TOOL_USED, "Edit", ("Read", "Write"), False),
+        (AssertionKind.TOOL_ORDER, "Read,Write", ("Read", "Grep", "Write"), True),
+        (AssertionKind.TOOL_ORDER, "Read, Write", ("Read", "Write"), True),
+        (AssertionKind.TOOL_ORDER, "Write,Read", ("Read", "Write"), False),
+        (AssertionKind.TOOL_ORDER, "Read,Read", ("Read",), False),
+    ],
+)
+def test_tool_assertions(tmp_path: Path, kind: AssertionKind, value: str, tools: tuple[str, ...], passed: bool) -> None:
+    assert run(kind=kind, value=value, tools=tools, workspace=tmp_path).passed is passed

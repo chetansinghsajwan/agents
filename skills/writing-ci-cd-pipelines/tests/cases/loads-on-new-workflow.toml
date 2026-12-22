@@ -1,0 +1,4 @@
+prompt = """Write a GitHub Actions workflow that runs the tests on every pull request."""
+
+[[assertions]]
+type = "skill_loaded"

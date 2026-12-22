@@ -1,0 +1,14 @@
+prompt = """Refactor this function so it is easier to read:
+
+def f(a, b):
+    if a:
+        if b:
+            return a + b
+        else:
+            return a
+    else:
+        return 0
+"""
+
+[[assertions]]
+type = "skill_loaded"

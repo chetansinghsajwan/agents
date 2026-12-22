@@ -1,0 +1,9 @@
+prompt = """Add logging to this function:
+
+def charge(card, amount):
+    result = gateway.charge(card, amount)
+    return result.ok
+"""
+
+[[assertions]]
+type = "skill_loaded"

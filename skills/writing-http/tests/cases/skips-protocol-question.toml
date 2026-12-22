@@ -1,0 +1,4 @@
+prompt = """What does HTTP stand for, and what port does it use by default?"""
+
+[[assertions]]
+type = "skill_not_loaded"

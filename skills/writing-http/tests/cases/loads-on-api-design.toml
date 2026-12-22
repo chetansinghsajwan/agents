@@ -1,0 +1,4 @@
+prompt = """Design the REST endpoints for a todo-list API: list, create, update and delete a todo."""
+
+[[assertions]]
+type = "skill_loaded"

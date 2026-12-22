@@ -14,6 +14,24 @@ def _usd_inr(*, rate: Rate | None) -> float | None:
     return rate.usd_inr if rate else None
 
 
+def _runs_by_case(*, results: list[CaseResult]) -> dict[tuple[str, str], list[CaseResult]]:
+    """Group the runs of each case, in the order the cases first appear."""
+    groups: dict[tuple[str, str], list[CaseResult]] = {}
+    for result in results:
+        groups.setdefault((result.case.skill, result.case.name), []).append(result)
+    return groups
+
+
+def case_passed(*, runs: list[CaseResult]) -> bool:
+    """Say whether a case passed: more than half of its runs passed, since the agent's answers vary."""
+    return sum(run.passed for run in runs) * 2 > len(runs)
+
+
+def all_cases_passed(*, results: list[CaseResult]) -> bool:
+    """Say whether every case passed, each judged on its runs together."""
+    return all(case_passed(runs=runs) for runs in _runs_by_case(results=results).values())
+
+
 def format_result(*, result: CaseResult, rate: Rate | None) -> str:
     """Write one case as text: a PASS or FAIL line, then each failure indented under it.
 
@@ -26,7 +44,8 @@ def format_result(*, result: CaseResult, rate: Rate | None) -> str:
     """
     mark = "FAIL" if not result.passed else "DRY " if result.dry_run else "PASS"
     cost = format_cost(usage=result.usage, usd=result.cost_usd, usd_inr=_usd_inr(rate=rate))
-    lines = [f"{mark}  {result.case.skill}/{result.case.name}  ({result.duration_s:.0f}s, {cost})"]
+    run = f" run {result.repeat}/{result.repeats}" if result.repeats > 1 else ""
+    lines = [f"{mark}  {result.case.skill}/{result.case.name}{run}  ({result.duration_s:.0f}s, {cost})"]
     if result.error:
         lines.append(f"      agent: {result.error}")
     lines.extend(
@@ -36,22 +55,30 @@ def format_result(*, result: CaseResult, rate: Rate | None) -> str:
 
 
 def format_summary(*, results: list[CaseResult], rate: Rate | None) -> str:
-    """Write the pass count, the total cost and the rate used for rupees.
+    """Write the cases that passed only some runs, then the pass count, the total cost and the rate used for rupees.
 
     Args:
         results: The case results.
         rate: The exchange rate for the rupees, or None to leave them out.
 
     Returns:
-        One line, ready to print.
+        The text, ready to print. A case counts as passed when more than half of its runs passed.
     """
-    passed = sum(result.passed for result in results)
+    groups = _runs_by_case(results=results)
+    passed = sum(case_passed(runs=runs) for runs in groups.values())
+    flaky = [
+        f"FLAKY {skill}/{name}: {sum(run.passed for run in runs)}/{len(runs)} runs passed"
+        for (skill, name), runs in groups.items()
+        if 0 < sum(run.passed for run in runs) < len(runs)
+    ]
     usd = sum(result.cost_usd for result in results)
     usage = sum((result.usage for result in results), start=Usage())
     dry = " (dry run: no agent, assertions only validated)" if any(result.dry_run for result in results) else ""
     cost = format_cost(usage=usage, usd=usd, usd_inr=_usd_inr(rate=rate))
     exchange = f" ({rate.describe()})" if rate else ""
-    return f"{passed}/{len(results)} passed, {cost} total{exchange}{dry}"
+    runs = f" over {len(results)} runs" if len(results) > len(groups) else ""
+    summary = f"{passed}/{len(groups)} cases passed{runs}, {cost} total{exchange}{dry}"
+    return "\n".join([*flaky, summary])
 
 
 def format_report(*, results: list[CaseResult], rate: Rate | None) -> str:
@@ -89,6 +116,7 @@ def save_results(*, results: list[CaseResult], run_dir: Path, rate: Rate | None)
             "case": result.case.name,
             "passed": result.passed,
             "dry_run": result.dry_run,
+            "repeat": result.repeat,
             "error": result.error,
             "output": result.output,
             "rate": rate.describe() if rate else None,

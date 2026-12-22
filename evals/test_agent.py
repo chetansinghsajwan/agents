@@ -22,7 +22,7 @@ def ask(*, executable: str, cwd: Path, timeout_s: int = 5):
 
 
 def test_returns_the_answer_and_cost(tmp_path: Path) -> None:
-    cli = fake_cli(folder=tmp_path, script='echo \'{"result": "hello", "total_cost_usd": 0.25}\'')
+    cli = fake_cli(folder=tmp_path, script='echo \'{"type": "result", "result": "hello", "total_cost_usd": 0.25}\'')
 
     run = ask(executable=cli, cwd=tmp_path)
 
@@ -31,7 +31,9 @@ def test_returns_the_answer_and_cost(tmp_path: Path) -> None:
 
 def test_sends_the_prompt_on_stdin_and_isolates_the_run(tmp_path: Path) -> None:
     log = tmp_path / "log"
-    cli = fake_cli(folder=tmp_path, script=f'echo "$@" > {log}; cat >> {log}; echo \'{{"result": "x"}}\'')
+    cli = fake_cli(
+        folder=tmp_path, script=f'echo "$@" > {log}; cat >> {log}; echo \'{{"type": "result", "result": "x"}}\''
+    )
 
     ask(executable=cli, cwd=tmp_path)
 
@@ -42,11 +44,28 @@ def test_sends_the_prompt_on_stdin_and_isolates_the_run(tmp_path: Path) -> None:
     assert logged.rstrip().endswith("hi")
 
 
+def test_reads_the_tools_and_skills_the_agent_called(tmp_path: Path) -> None:
+    call = '{"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "%s", "input": %s}]}}'
+    events = [
+        call % ("Skill", '{"skill": "demo"}'),
+        call % ("Read", '{"file_path": "a"}'),
+        (call % ("Bash", "{}")).replace('"type": "assistant"', '"type": "assistant", "parent_tool_use_id": "t1"'),
+        "not json",
+        '{"type": "result", "result": "ok"}',
+    ]
+    cli = fake_cli(folder=tmp_path, script="\n".join(f"echo '{event}'" for event in events))
+
+    run = ask(executable=cli, cwd=tmp_path)
+
+    assert run.tools_used == ("Skill", "Read")
+    assert run.skills_loaded == ("demo",)
+
+
 @pytest.mark.parametrize(
     ("script", "message"),
     [
         ("echo nope; exit 1", "unreadable output"),
-        ('echo \'{"result": "bad", "is_error": true}\'', "bad"),
+        ('echo \'{"type": "result", "result": "bad", "is_error": true}\'', "bad"),
         ("sleep 5", "did not finish"),
     ],
 )

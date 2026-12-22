@@ -1,0 +1,4 @@
+prompt = """In two sentences, what is Python's global interpreter lock?"""
+
+[[assertions]]
+type = "skill_not_loaded"

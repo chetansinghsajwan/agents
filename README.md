@@ -38,15 +38,31 @@ and plugins left out. It then checks the answer and the files the agent left.
 Fields: `prompt` (required), `[[fixtures]]` (`path`, `content`), `tools` (default `Skill`, `Read`,
 `Write`, `Edit`, `Glob`, `Grep`), `timeout_s` (default 300) and `[[assertions]]`.
 
-| Assertion       | Passes when                                            | Fields          |
-| --------------- | ------------------------------------------------------ | --------------- |
-| `contains`      | the answer holds the text                              | `value`         |
-| `not_contains`  | the answer lacks the text                              | `value`         |
-| `matches`       | the regex matches a line of the answer                 | `value`         |
-| `file_exists`   | the file is in the workspace                           | `path`          |
-| `file_contains` | the file holds the text                                | `path`, `value` |
-| `command`       | the shell command exits 0 in the workspace             | `value`         |
-| `judge`         | a model with no tools says the answer meets the rubric | `value`         |
+| Assertion          | Passes when                                                      | Fields                                  |
+| ------------------ | ---------------------------------------------------------------- | --------------------------------------- |
+| `contains`         | the answer holds the text                                        | `value`                                 |
+| `not_contains`     | the answer lacks the text                                        | `value`                                 |
+| `matches`          | the regex matches a line of the answer                           | `value`                                 |
+| `file_exists`      | the file is in the workspace                                     | `path`                                  |
+| `file_contains`    | the file holds the text                                          | `path`, `value`                         |
+| `command`          | the shell command exits 0 in the workspace                       | `value`                                 |
+| `judge`            | a model with no tools says the answer meets the rubric           | `value`                                 |
+| `skill_loaded`     | the agent loaded the skill                                       | `value` (default: the skill under test) |
+| `skill_not_loaded` | the agent did not load the skill                                 | `value` (default: the skill under test) |
+| `tool_used`        | the agent called the tool                                        | `value`                                 |
+| `tool_order`       | the agent called the tools in this order, others between allowed | `value`, comma-separated                |
+
+A trigger test is an ordinary case with a `skill_loaded` assertion (a prompt the skill should serve) or a
+`skill_not_loaded` assertion (a near-miss that shares keywords but needs something else). It lives in the same
+`tests/cases/` folder as the other cases.
+
+Every case runs 3 times by default (`--repeat`), since the agent's answers vary. A case passes when more
+than half of its runs pass, and a case that passed only some runs is listed as `FLAKY`. Each skill is also
+checked for size before any agent runs: name at most 64 characters, description at most 1,024, and
+`SKILL.md` at most 500 lines and about 5,000 tokens (estimated at 4 characters each). These are the limits
+the agentskills.io spec and the Claude Code, Antigravity and Anthropic guides share.
+
+Testing agents (not skills) will be added when agents are added to this repo.
 
 ## Development
 
@@ -61,7 +77,7 @@ task check                                     # format and lint
 ```
 
 `task eval` flags: `--skill`, `--case`, `--log` (the lowest log level, same as `LOG_LEVEL`, which it overrides), `--model` (default `claude-sonnet-5-5`), `--judge-model`
-(default: the same as `--model`), `--jobs`, `--usd-inr`, `--list` and `--dry-run`. A dry run builds each workspace and validates the assertions (such as regexes) without calling the agent or the judge, so it costs nothing. Results are saved as
+(default: the same as `--model`), `--jobs`, `--repeat` (default 3), `--usd-inr`, `--list` and `--dry-run` (which runs each case once). A dry run builds each workspace and validates the assertions (such as regexes) without calling the agent or the judge, so it costs nothing. Results are saved as
 `.tmp/evals/<timestamp>/results.json`, beside each case's workspace.
 
 Logs go to standard output, and each step is logged before it runs, so you see what a slow case is

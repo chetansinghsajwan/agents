@@ -1,0 +1,4 @@
+prompt = """Write a Python function that parses a duration string such as '1h30m' into seconds."""
+
+[[assertions]]
+type = "skill_loaded"

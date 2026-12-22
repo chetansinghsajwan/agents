@@ -1,0 +1,4 @@
+prompt = """In one sentence, what is a Docker image?"""
+
+[[assertions]]
+type = "skill_not_loaded"

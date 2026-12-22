@@ -1,0 +1,4 @@
+prompt = """Set up a Nix flake dev shell for a Python project that uses uv and ruff."""
+
+[[assertions]]
+type = "skill_loaded"

@@ -1,0 +1,4 @@
+prompt = """In two sentences, what is a code review for?"""
+
+[[assertions]]
+type = "skill_not_loaded"

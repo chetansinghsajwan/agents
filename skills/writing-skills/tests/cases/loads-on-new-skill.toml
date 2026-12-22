@@ -1,0 +1,4 @@
+prompt = """Write a new agent skill that tells an agent how to write changelog entries."""
+
+[[assertions]]
+type = "skill_loaded"
