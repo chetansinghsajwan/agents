@@ -1,0 +1,19 @@
+prompt = "Set up environment handling for this repo: it needs a `DATABASE_URL` variable. Add the env files and the gitignore entry, nothing else."
+
+[[fixtures]]
+path = ".gitignore"
+content = '''
+.tmp
+'''
+
+[[assertions]]
+type = "command"
+value = "test -f .envrc && test -f .envrc.sample"
+
+[[assertions]]
+type = "command"
+value = "grep -q 'DATABASE_URL' .envrc.sample"
+
+[[assertions]]
+type = "command"
+value = "grep -q '^.envrc.local' .gitignore"

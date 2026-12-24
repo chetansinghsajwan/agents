@@ -1,6 +1,6 @@
 ---
 name: writing-code
-description: Writes, changes, structures and reviews code, and chooses names in it. Use when writing or editing code, adding doc comments, deciding where code or files go, designing which layer owns a responsibility, or naming or renaming variables, functions, types, modules, files, CLI flags, config keys or Taskfile tasks. Language-specific rules are in the writing-python and writing-rust skills.
+description: Writes, changes, structures and reviews code, and chooses names in it. Use when writing or editing code, adding doc comments, deciding where code or files go, designing which layer owns a responsibility, choosing config file locations and formats, setting up env files (.envrc), or naming or renaming variables, functions, types, modules, files, CLI flags, config keys or Taskfile tasks. Language-specific rules are in the writing-python and writing-rust skills.
 ---
 
 # Writing Code
@@ -23,6 +23,14 @@ A repo's own conventions and `docs/style-guide.md` win over this skill. Read the
 
 - Arrange code by intention and domain, not by size. Give each concern its own file, even when it is a short piece of code. For example, put a tool's actions in one file and their default keys in another.
 - Name a file with one or two words for its concern, such as `binds.rs` for the default bindings. Names inside the file can be fuller (`DefaultBinding`).
+
+## Configuring a repo
+
+- Add a `.envrc` to load the environment, and a `.envrc.sample` that lists every variable with a safe placeholder value.
+- Add `.envrc.local` to `.gitignore`, and source it from `.envrc` for machine-local overrides.
+- Keep tool config files in a `.config` directory at the repo root, not loose in the root, when the tool allows a custom path.
+- Write config files in TOML.
+- Use YAML only when a tool requires it, such as a Taskfile or a GitHub Actions workflow. Never choose it otherwise.
 
 ## Controlling flow
 

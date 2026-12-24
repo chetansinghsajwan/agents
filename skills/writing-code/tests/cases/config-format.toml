@@ -1,0 +1,9 @@
+prompt = "Add a config file for a tool called `lintx` with two settings: `max_line_length = 100` and `exclude = [\"build\"]`. Pick the location and format yourself."
+
+[[assertions]]
+type = "command"
+value = "ls .config/*.toml"
+
+[[assertions]]
+type = "command"
+value = "! ls .config/*.yml .config/*.yaml .*.yml .*.yaml *.yml *.yaml"
