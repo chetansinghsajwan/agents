@@ -14,7 +14,6 @@ exclude = List(
 // Formatters. They rewrite files in `fix` mode and only report in `check` mode.
 local formatters = new Mapping<String, Config.Step> {
     ["alejandra"] = Builtins.alejandra
-    ["ruff_format"] = (Builtins.ruff_format) { types = null; glob = "**/*.py" }
     ["biome"] = (Builtins.biome) { types = null; glob = "**/*.json" }
     ["taplo_fmt"] = new Config.Step {
         glob = "**/*.toml"
@@ -41,12 +40,6 @@ local linters = new Mapping<String, Config.Step> {
         check = "statix check ."
     }
     ["deadnix"] = (Builtins.deadnix) { fix = null }
-    ["ruff"] = (Builtins.ruff) { fix = null }
-    // ty checks the whole project, not a file list.
-    ["ty"] = new Config.Step {
-        glob = "**/*.py"
-        check = "uv run --locked ty check"
-    }
     ["taplo_lint"] = new Config.Step {
         glob = "**/*.toml"
         env { ["RUST_LOG"] = "warn" }

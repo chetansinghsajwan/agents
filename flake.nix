@@ -1,8 +1,14 @@
 {
-    description = "Agent skills and the evals that test them";
+    description = "Agent skills";
 
     inputs = {
         nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+
+        # The CLI that tests the skills (`whetstone run`).
+        whetstone = {
+            url = "github:chetansinghsajwan/whetstone";
+            inputs.nixpkgs.follows = "nixpkgs";
+        };
 
         # semgrep-core fails to build on the current unstable (a patchelf assertion), so semgrep comes
         # from the same older revision as the dotfiles. Drop it when unstable builds semgrep again.
@@ -12,6 +18,7 @@
     outputs = {
         nixpkgs,
         nixpkgs-semgrep,
+        whetstone,
         ...
     }: let
         # The systems the pinned pkl release binary exists for.
@@ -56,10 +63,6 @@
                 pkgs = nixpkgs.legacyPackages.${system};
             in {
                 default = pkgs.mkShell {
-                    # Nix puts the Python packages of its tools (semgrep) on PYTHONPATH, which breaks the
-                    # uv-managed virtualenv. The tools are wrapped, so they do not need it.
-                    shellHook = "unset PYTHONPATH";
-
                     packages = with pkgs; [
                         # Task runner, git hooks (hk with its pkl config reader) and commit linting.
                         go-task
@@ -67,17 +70,8 @@
                         (import ./nix/pkl.nix {inherit pkgs system;})
                         cocogitto
 
-                        # Python: uv installs the dependencies and pytest, ruff and ty check the code.
-                        python3
-                        uv
-                        ruff
-                        ty
-
-                        # The local Postgres that holds the eval history (task db-start).
-                        postgresql
-
-                        # The local Postgres that holds the eval history (task db-start).
-                        postgresql
+                        # Runs the skill tests against a live agent (task eval).
+                        whetstone.packages.${system}.default
 
                         # Formatters and linters for the other languages.
                         alejandra

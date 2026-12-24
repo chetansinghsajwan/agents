@@ -12,7 +12,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
-  # The evals are not run here: they need a live agent and cost tokens (`task eval`).
+  # The skill tests are not run against a live agent here: that costs tokens (`task eval`).
   check:
     name: check, test (ubuntu)
     runs-on: ubuntu-latest
