@@ -3,7 +3,8 @@ import "package://github.com/jdx/hk/releases/download/v2.0.1/hk@2.0.1#/Builtins.
 import "package://github.com/jdx/hk/releases/download/v2.0.1/hk@2.0.1#/Config.pkl"
 
 // Formatters, linters and git hooks. `task fmt` runs `hk fix --all`, `task check` runs
-// `hk check --all`, and the git hooks run the same steps on the staged files.
+// `hk check --all`, and the git hooks run the same steps on the staged files. The tools' config files
+// are in .config/, so every step that has one passes its path.
 
 exclude = List(
     ".tmp/**",
@@ -13,8 +14,18 @@ exclude = List(
 
 // Formatters. They rewrite files in `fix` mode and only report in `check` mode.
 local formatters = new Mapping<String, Config.Step> {
-    ["alejandra"] = Builtins.alejandra
-    ["biome"] = (Builtins.biome) { types = null; glob = "**/*.json" }
+    ["alejandra"] = new Config.Step {
+        glob = "**/*.nix"
+        check = "alejandra --check --experimental-config .config/alejandra.toml {{ files }}"
+        fix = "alejandra --experimental-config .config/alejandra.toml {{ files }}"
+    }
+    ["biome"] = new Config.Step {
+        glob = "**/*.json"
+        // Biome reads its own config as a second root config and errors.
+        exclude = ".config/biome.json"
+        check = "biome check --config-path=.config --no-errors-on-unmatched {{ files }}"
+        fix = "biome check --config-path=.config --write --no-errors-on-unmatched {{ files }}"
+    }
     ["taplo_fmt"] = new Config.Step {
         glob = "**/*.toml"
         env { ["RUST_LOG"] = "warn" }
@@ -23,11 +34,16 @@ local formatters = new Mapping<String, Config.Step> {
     }
     // Markdown: rumdl fixes structure (code block languages, list indent) and lints, then dprint
     // sets the layout.
-    ["rumdl"] = Builtins.rumdl
-    ["dprint"] = (Builtins.dprint) {
-        types = null
+    ["rumdl"] = new Config.Step {
+        glob = "**/*.md"
+        check = "rumdl check --config .config/rumdl.toml {{ files }}"
+        fix = "rumdl check --config .config/rumdl.toml --fix {{ files }}"
+    }
+    ["dprint"] = new Config.Step {
         glob = "**/*.md"
         depends = "rumdl"
+        check = "dprint check --config .config/dprint.json --allow-no-files --list-different {{ files }}"
+        fix = "dprint fmt --config .config/dprint.json --allow-no-files {{ files }}"
     }
     ["yamlfmt"] = Builtins.yamlfmt
 }
@@ -36,8 +52,8 @@ local formatters = new Mapping<String, Config.Step> {
 local linters = new Mapping<String, Config.Step> {
     ["statix"] = new Config.Step {
         glob = "**/*.nix"
-        // statix checks a tree, not a file list, and statix.toml holds the ignores.
-        check = "statix check ."
+        // statix checks a tree, not a file list, and `.config/statix.toml` holds the ignores.
+        check = "statix check --config .config/statix.toml ."
     }
     ["deadnix"] = (Builtins.deadnix) { fix = null }
     ["taplo_lint"] = new Config.Step {
@@ -53,7 +69,7 @@ local linters = new Mapping<String, Config.Step> {
         check_after_diff = false
         fix = null
     }
-    ["typos"] = (Builtins.typos) { check_diff = null; check = "typos --force-exclude {{ files }}"; fix = null }
+    ["typos"] = (Builtins.typos) { check_diff = null; check = "typos --config .config/typos.toml --force-exclude {{ files }}"; fix = null }
 }
 
 hooks {

@@ -45,7 +45,7 @@ type checker until that code is brought into line.
 
 ## Nix
 
-- **Indent:** 4 spaces, set by `alejandra.toml`; do not hand-format.
+- **Indent:** 4 spaces, set by `.config/alejandra.toml`; do not hand-format.
 - **Repeated keys:** the `statix` lint `repeated_keys` is off, so dotted paths stay one option per
   line.
 
