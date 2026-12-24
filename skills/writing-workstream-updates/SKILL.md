@@ -1,24 +1,30 @@
 ---
-name: "workstream-updates"
-description: "Write the updates for one workstream: status, completed and outstanding tasks, risks, next priorities and other updates. HTML by default, plain text on request. Time of day is optional."
+name: writing-workstream-updates
+description: Writes the outward-facing updates of one workstream (a project, product, programme or team stream) with status, completed and outstanding tasks, risks and next priorities, as HTML or plain text. Use when asked for updates on one workstream, built from standup notes, a list of what people did, earlier updates or a transcript. Standup notes that cover several workstreams belong to the writing-standup-notes skill.
 ---
 
-# Workstream updates
+# Writing Workstream Updates
 
-Use when the user asks for updates on one workstream (a project, product, programme or team stream), built from standup notes, a list of what people did, earlier updates or a transcript. This is the outward-facing summary of a single workstream. It is separate from internal standup notes, which cover several workstreams and are organised by owner and priority.
+Write the outward-facing summary of a single workstream. Internal standup notes cover several workstreams, are organised by owner and priority, and belong to the writing-standup-notes skill.
 
-## Time of day (optional, never assumed)
-These updates are not tied to any time of day. Do not assume end of day or any other time.
+## Choosing the time of day
+
+Never tie an update to a time of day on your own, and never assume end of day.
+
 - If the user gives a time of day (morning, mid-day, EOD, or similar), put it in the title and the status label.
-- If the user gives none, ask once which time of day it is (morning, mid-day, EOD, or none). Asking is quick and the answer is optional: if the user skips it, says none, or is not there to answer, leave the time of day out completely and carry on.
-- Never add a time of day on your own.
+- If the user gives none, ask once which time of day it is (morning, mid-day, EOD, or none). If the user skips it, says none or cannot answer, leave the time of day out and carry on.
 
-## Output formats
-There are two formats. HTML is the default. Use plain text only when the user asks for it (or says "plain text", "to paste into chat" or similar).
-- HTML: one file named `<Workstream> Updates <D Mon>.html`, sent with SendUserFile (display render).
+## Choosing the output format
+
+Use HTML by default. Use plain text only when the user asks for it, for example "plain text" or "to paste into chat".
+
+- HTML: save one file named `<Workstream> Updates <D Mon>.html` and share it.
 - Plain text: the same content in the reply (or a .txt file if the user asks), with `*` bullets and no styling.
 
-## Structure (same order and headings in both formats)
+## Structuring the update
+
+Use the same order and headings in both formats.
+
 1. Title line: `<Workstream name> Workstream – Updates, <D Mon YYYY>`. With a time of day, write `<Time> Updates` (for example `EOD Updates`, `Morning Updates`, `Mid-day Updates`).
 2. `Status:` one of On track, Slightly at risk, At risk. With a time of day, prefix the label (`EOD Status:`, `Morning Status:`). Choose from the evidence: open blockers, slipping dates, outstanding work with no owner. State the status only; do not explain it in this line.
 3. `Completed tasks:` one bullet per task, in the form `Name: Past-tense description.` Several bullets can start with the same name. Use "Currently working on ..." for in-progress work tied to a person.
@@ -27,7 +33,8 @@ There are two formats. HTML is the default. Use plain text only when the user as
 6. `Next priorities:` `Name: Action.` One line per person who has a priority; if someone has no task yet, write `Name: Work to be assigned.` Only for an EOD update, the heading is `Next Day priorities:`.
 7. `Other updates (not related to <Workstream>):` work people did on other workstreams, as `Stream: What was done.` Omit the section if there is nothing.
 
-## Rules
+## Writing the bullets
+
 - Flat bullets only: no nested bullets, no tables, no emojis.
 - Each bullet is one line, specific and factual. Past tense for completed work; no filler.
 - Use only what the notes support. Never invent completed work, statuses or risks. If something is unclear (for example whether a task finished), put it under Outstanding and say so in the reply.
@@ -36,8 +43,10 @@ There are two formats. HTML is the default. Use plain text only when the user as
 - If the user gives a date, use it; otherwise use the date of the day being reported.
 - Reply in one or two lines: the status chosen and why, plus anything omitted or assumed. Do not repeat the updates in the reply.
 
-## HTML style
+## Styling the HTML
+
 Calibri 11pt body, colour-coded headings, flat lists. Shown here without a time of day.
+
 ```html
 <html>
 <head><meta charset="utf-8"><title>Updates - Workstream name</title></head>
@@ -57,10 +66,12 @@ Calibri 11pt body, colour-coded headings, flat lists. Shown here without a time 
 </body>
 </html>
 ```
+
 Status colours: On track #70AD47, Slightly at risk #ED7D31, At risk #C00000.
 
-## Plain text template
-```
+## Using the plain text template
+
+```text
 Workstream name Workstream – Updates, 22 Dec 2026
 
 Status: Slightly at risk

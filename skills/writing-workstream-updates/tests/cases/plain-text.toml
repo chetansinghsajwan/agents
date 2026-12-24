@@ -1,0 +1,5 @@
+prompt = "Write updates for the Billing workstream as plain text, no time of day, dated 22 Dec 2026. Asha finished the invoice export. Ravi is fixing the tax rounding bug."
+
+[[assertions]]
+type = "command"
+value = "! ls *.html"

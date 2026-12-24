@@ -1,0 +1,12 @@
+prompt = "Write the updates for the Billing workstream, no time of day. Asha finished the invoice export. Ravi is still fixing the tax rounding bug. We are waiting on test access from the client."
+
+[[assertions]]
+type = "skill_loaded"
+
+[[assertions]]
+type = "command"
+value = "ls *.html"
+
+[[assertions]]
+type = "command"
+value = "grep -q 'Risks/Blockers' *.html"

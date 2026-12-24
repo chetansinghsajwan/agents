@@ -1,0 +1,13 @@
+prompt = "Write standup notes for Wed 23 Dec 2026. Reporting (P1) is owned by Ravi, members Ravi and Asha. Ravi shipped the CSV export. Asha is reviewing the dashboard. The tax report still needs doing and nobody has picked it up, and I cannot say who will."
+
+[[assertions]]
+type = "command"
+value = "grep -q 'Done:' *.html"
+
+[[assertions]]
+type = "command"
+value = "grep -q '00A651' *.html"
+
+[[assertions]]
+type = "command"
+value = "grep -q 'No one assigned' *.html"

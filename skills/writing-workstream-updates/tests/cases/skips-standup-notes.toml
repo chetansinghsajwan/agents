@@ -1,0 +1,4 @@
+prompt = "Write standup notes for Wed 23 Dec 2026. Reporting is owned by Ravi with Asha as a member. Billing is owned by Meera."
+
+[[assertions]]
+type = "skill_not_loaded"

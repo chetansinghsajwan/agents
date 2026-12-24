@@ -1,0 +1,4 @@
+prompt = "Write the outward-facing updates for the Billing workstream, no time of day. Asha finished the invoice export."
+
+[[assertions]]
+type = "skill_not_loaded"

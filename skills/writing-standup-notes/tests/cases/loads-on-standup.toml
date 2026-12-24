@@ -1,0 +1,12 @@
+prompt = "Write standup notes for Wed 23 Dec 2026. Reporting (P1) is owned by Ravi with Asha as a member. Asha reviews the PR and Ravi shares the link. Asha is on leave on 24 Dec."
+
+[[assertions]]
+type = "skill_loaded"
+
+[[assertions]]
+type = "command"
+value = "grep -q 'Owner:' *.html"
+
+[[assertions]]
+type = "command"
+value = "grep -q 'Availability and priorities' *.html"
