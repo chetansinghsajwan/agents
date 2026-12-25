@@ -1,6 +1,6 @@
 ---
 name: writing-code
-description: Writes, changes, structures and reviews code, and chooses names in it. Use when writing or editing code, adding doc comments, deciding where code or files go, designing which layer owns a responsibility, choosing config file locations and formats, setting up env files (.envrc), or naming or renaming variables, functions, types, modules, files, CLI flags, config keys or Taskfile tasks. Language-specific rules are in the writing-python and writing-rust skills.
+description: Writes, changes, structures and reviews code, and chooses names in it. Use when writing or editing code, adding doc comments, deciding where code or files go, designing which layer owns a responsibility, choosing config file locations and formats, setting up env files (.envrc), or naming or renaming variables, functions, types, modules, files, CLI flags, config keys or Taskfile tasks. Language-specific rules are in the writing-python, writing-rust, writing-typescript and writing-nix skills.
 ---
 
 # Writing Code
@@ -10,7 +10,7 @@ A repo's own conventions and `docs/style-guide.md` win over this skill. Read the
 ## Writing comments
 
 - Add a doc comment, or a line comment if the language has no doc comments, to every function, type and module, public or private, and to non-obvious constants.
-- Use the language's own doc comment convention (Rust `///`, Python docstrings, JSDoc). Never invent one.
+- Use the language's own doc comment convention (see the language skill). Never invent one.
 - Say in a doc comment what the item is for and why it exists, in simple language, never what each line does.
 - Explain why in a line comment, never what, so it does not restate the code.
 - Never write decorative banners or section dividers (`// ── Section ────`). Split the file instead.
@@ -78,13 +78,11 @@ A repo's own conventions and `docs/style-guide.md` win over this skill. Read the
 
 ### Choosing case by language
 
-| Language | Values, functions | Types        | Constants                                   | Files            |
-| -------- | ----------------- | ------------ | ------------------------------------------- | ---------------- |
-| Python   | `snake_case`      | `PascalCase` | `UPPER_SNAKE`                               | `snake_case.py`  |
-| Rust     | `snake_case`      | `PascalCase` | `UPPER_SNAKE`                               | `snake_case.rs`  |
-| Shell    | `snake_case`      | n/a          | `UPPER_SNAKE` (exported env: `UPPER_SNAKE`) | `kebab-case.sh`  |
-| JS, TS   | `camelCase`       | `PascalCase` | `UPPER_SNAKE` or `camelCase`                | `kebab-case.ts`  |
-| Nix      | `camelCase`       | n/a          | `camelCase`                                 | `kebab-case.nix` |
+Case rules for each language are in its skill: writing-python, writing-rust, writing-typescript, writing-nix. For shell:
+
+| Language | Values, functions | Types | Constants                                   | Files           |
+| -------- | ----------------- | ----- | ------------------------------------------- | --------------- |
+| Shell    | `snake_case`      | n/a   | `UPPER_SNAKE` (exported env: `UPPER_SNAKE`) | `kebab-case.sh` |
 
 - Write CLI flags as `--kebab-case`, long form first, with a short form only for the most common flags.
 - Match the format's own convention for config keys (TOML and YAML `snake_case` or `kebab-case`, JSON `camelCase`), and stay consistent within one file.
@@ -109,4 +107,4 @@ A repo's own conventions and `docs/style-guide.md` win over this skill. Read the
 
 ### Reviewing names
 
-Check each name against every rule under "Naming principles" and "Choosing case by language", and against the repo's existing word for the same concept. Report one finding per line as `<name>: <rule broken>. Fix: <new name>.`
+Check each name against every rule under "Naming principles" and "Choosing case by language" (or the language skill), and against the repo's existing word for the same concept. Report one finding per line as `<name>: <rule broken>. Fix: <new name>.`

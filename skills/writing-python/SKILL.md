@@ -11,6 +11,11 @@ If a repo has its own Python conventions (docs/style-guide.md, pyproject.toml, r
 
 - Manage packages with uv, format and lint with ruff, check types with ty and test with pytest.
 
+## Choosing case
+
+- Write values, functions and modules in `snake_case`, types in `PascalCase` and constants in `UPPER_SNAKE`.
+- Name files `snake_case.py`.
+
 ## Passing call arguments
 
 - Pass every argument by name. Write `some_function(arg1="hello", arg2=3)`, never `some_function("hello", 3)`.

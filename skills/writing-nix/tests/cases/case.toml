@@ -1,0 +1,11 @@
+prompt = """Pick Nix names for these two things. Reply with exactly two lines, one name per line, nothing else:
+1. a function that builds the dev shell packages
+2. the file that holds it"""
+
+[[assertions]]
+type = "matches"
+value = '^[a-z]+([A-Z][a-z]+)+$'
+
+[[assertions]]
+type = "matches"
+value = '^[a-z]+(-[a-z]+)+\.nix$'

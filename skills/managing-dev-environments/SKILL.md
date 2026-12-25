@@ -1,6 +1,6 @@
 ---
 name: managing-dev-environments
-description: Writes, updates and reviews the dev environment of a repo (nix flakes, devbox or devcontainer), including the manager choice, the tool list, the lockfile and the Nix tools (alejandra, statix, deadnix, nix flake check). Use when a repo has no dev environment, when adding, changing, upgrading or reviewing one, or when writing Nix code. Tasks, hooks and CI are in AGENTS.md and the writing-ci-cd-pipelines skill.
+description: Writes, updates and reviews the dev environment of a repo (nix flakes, devbox or devcontainer), including the manager choice, the tool list and the lockfile. Use when a repo has no dev environment, or when adding, changing, upgrading or reviewing one. Nix code and its tools are in the writing-nix skill. Tasks, hooks and CI are in AGENTS.md and the writing-ci-cd-pipelines skill.
 ---
 
 # Managing Dev Environments
@@ -23,7 +23,6 @@ claude: what's this?
 - Put in it every tool the Taskfile, the git hooks and CI call, and nothing else.
 - Add the formatter and linter of each language the repo uses.
 - Commit the lockfile (`flake.lock`, `devbox.lock`), so every machine gets the same versions.
-- With Nix, use flakes, format with alejandra, lint with statix and deadnix, and test with `nix flake check`.
 
 ## Updating a dev env
 

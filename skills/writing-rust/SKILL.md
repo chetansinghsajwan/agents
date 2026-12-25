@@ -15,6 +15,7 @@ If a repo has its own Rust conventions (docs/style-guide.md, clippy or rustfmt c
 
 - Follow RFC 430: `UpperCamelCase` for type-level items and `snake_case` for value-level items.
 - Write an acronym as one word in `UpperCamelCase`: `Uuid`, not `UUID`, and `Stdin`, not `StdIn`. Lower-case it in `snake_case`: `is_xid_start`.
+- Name files `snake_case.rs`.
 - Never use `-rs` or `-rust` as a prefix or suffix of a crate name.
 
 | Item            | Convention                                                  |
