@@ -21,8 +21,8 @@ local formatters = new Mapping<String, Config.Step> {
     }
     ["biome"] = new Config.Step {
         glob = "**/*.json"
-        // Biome reads its own config as a second root config and errors.
-        exclude = ".config/biome.json"
+        // Biome treats a biome.json beside a checked file as a second root config and errors.
+        exclude = ".config/*.json"
         check = "biome check --config-path=.config --no-errors-on-unmatched {{ files }}"
         fix = "biome check --config-path=.config --write --no-errors-on-unmatched {{ files }}"
     }
