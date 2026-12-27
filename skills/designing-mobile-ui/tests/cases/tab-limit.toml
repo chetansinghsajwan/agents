@@ -1,0 +1,10 @@
+prompt = "Write `nav.ts`: export a `places` array of objects with `href` and `label` for a phone app with these places: Today, Tasks, Time, Money, Notes, Habits, Settings. Mark which are bottom tabs with a boolean `tab` field."
+
+[[assertions]]
+type = "file_exists"
+path = "nav.ts"
+
+# At most 4 places are tabs.
+[[assertions]]
+type = "command"
+value = "test $(grep -c 'tab: true' nav.ts) -le 4"

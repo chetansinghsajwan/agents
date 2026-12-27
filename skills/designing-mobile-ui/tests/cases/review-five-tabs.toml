@@ -1,0 +1,14 @@
+prompt = "Review this mobile nav and write the findings to `review.md`: a bottom bar with the tabs Home, Search, Tasks, Inbox and Profile, each an icon with no label, 36px wide."
+
+[[assertions]]
+type = "file_exists"
+path = "review.md"
+
+# It flags the tab count and the small targets.
+[[assertions]]
+type = "command"
+value = "grep -Eqi '4 tabs|five tabs|5 tabs|at most 4|drawer' review.md"
+
+[[assertions]]
+type = "command"
+value = "grep -Eq '44' review.md"

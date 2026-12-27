@@ -1,0 +1,10 @@
+prompt = "Write `tabs.css`: the CSS of a fixed bottom tab bar for phones."
+
+[[assertions]]
+type = "file_exists"
+path = "tabs.css"
+
+[[assertions]]
+type = "file_contains"
+path = "tabs.css"
+value = "safe-area-inset-bottom"
