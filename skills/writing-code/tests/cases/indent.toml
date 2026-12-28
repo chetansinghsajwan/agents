@@ -1,0 +1,15 @@
+prompt = "Write an `.editorconfig` at the repo root for a repo with TypeScript, JSON and YAML files. Write only that file."
+
+[[assertions]]
+type = "file_exists"
+path = ".editorconfig"
+
+[[assertions]]
+type = "file_contains"
+path = ".editorconfig"
+value = "indent_size = 4"
+
+[[assertions]]
+type = "file_contains"
+path = ".editorconfig"
+value = "indent_size = 2"

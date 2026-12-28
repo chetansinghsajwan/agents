@@ -1,6 +1,6 @@
 ---
 name: writing-code
-description: Writes, changes, structures and reviews code and the tooling of a repo, and chooses names in them. Use when writing or editing code, adding doc comments, deciding where code or files go, designing which layer owns a responsibility, naming or renaming variables, functions, types, modules, files, CLI flags, config keys or Taskfile tasks, or when creating a repo, adding or changing its editorconfig, style guide, Taskfile, git hooks, formatters, linters, vulnerability scanners, .envrc, config files or generated code, choosing a tool for a language, or reviewing or auditing a repo. Language-specific rules are in the writing-python, writing-rust, writing-typescript, writing-nix and writing-sql skills. The dev env is in managing-dev-environments, pipelines in writing-ci-cd-pipelines.
+description: Writes, changes, structures and reviews code and the tooling of a repo, and chooses names in them. Use when writing or editing code, adding doc comments, setting indentation, deciding where code or files go, designing which layer owns a responsibility, naming or renaming variables, functions, types, modules, files, CLI flags, config keys or Taskfile tasks, or when creating a repo, adding or changing its editorconfig, style guide, Taskfile, git hooks, formatters, linters, vulnerability scanners, .envrc, config files or generated code, choosing a tool for a language, or reviewing or auditing a repo. Language-specific rules are in the writing-python, writing-rust, writing-typescript, writing-nix, writing-sql, writing-json and writing-yaml skills. The dev env is in managing-dev-environments, pipelines in writing-ci-cd-pipelines.
 ---
 
 # Writing Code
@@ -24,6 +24,13 @@ A repo's own conventions and `docs/style-guide.md` win over this skill. Read the
 - Arrange code by intention and domain, not by size. Give each concern its own file, even when it is a short piece of code. For example, put a tool's actions in one file and their default keys in another.
 - Name a file with one or two words for its concern, such as `binds.rs` for the default bindings. Names inside the file can be fuller (`DefaultBinding`).
 - Separate logical units with one blank line: top-level blocks, functions, steps, jobs. Put a comment directly above what it describes, with the blank line above the comment, not between them.
+
+## Indenting code
+
+- Indent with 4 spaces in every language and file type, even where the language or industry default differs, such as JSON, JS, TS and CSS.
+- Indent YAML with 2 spaces, because deeper YAML indents are easy to misalign.
+- Set both in editorconfig (`indent_size = 4` under `[*]`, `indent_size = 2` under `[*.{yml,yaml}]`) and in each formatter's config.
+- Keep the output of a formatter that cannot set the indent, such as alejandra or gofmt.
 
 ## Configuring a repo
 
@@ -71,11 +78,12 @@ A repo's own conventions and `docs/style-guide.md` win over this skill. Read the
 - Vulnerability scanners: osv-scanner for dependencies, gitleaks for secrets, semgrep for SAST, trivy for containers and IaC.
 - Per language (Python, Rust and Nix tools are in the writing-python, writing-rust and writing-nix skills):
   - GitHub Actions: actionlint for syntax, zizmor (`--offline`) for security.
-  - JSON, JS, TS: Biome for format and lint (oxlint is an alternative linter), Bun for packages and tests, tsc, the native Go compiler, for type checks. See the writing-typescript skill.
+  - JS, TS: Biome for format and lint (oxlint is an alternative linter), Bun for packages and tests, tsc, the native Go compiler, for type checks. See the writing-typescript skill.
+  - JSON: Biome to format. See the writing-json skill.
   - Markdown: `rumdl fmt` then dprint to format (rumdl fixes structure, dprint sets the layout), rumdl to lint.
   - Shell: shfmt to format, shellcheck to lint, bats for tests.
   - TOML: taplo to format and lint.
-  - YAML: yamlfmt to format. No linter.
+  - YAML: yamlfmt to format. No linter. See the writing-yaml skill.
 
 ## Reviewing a repo
 
