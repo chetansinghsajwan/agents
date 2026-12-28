@@ -1,0 +1,16 @@
+prompt = "Create a skill named `checking-links` at `skills/checking-links/` that checks the links in a Markdown file. It needs a script that fetches each link with the `httpx` package. Write `SKILL.md` and the script."
+
+[[assertions]]
+type = "file_exists"
+path = "skills/checking-links/SKILL.md"
+
+# The script is Python with an inline metadata header naming its dependency.
+[[assertions]]
+type = "command"
+value = "grep -lq '# /// script' skills/checking-links/scripts/*.py && grep -q 'httpx' skills/checking-links/scripts/*.py"
+
+# SKILL.md runs it with uv.
+[[assertions]]
+type = "file_contains"
+path = "skills/checking-links/SKILL.md"
+value = "uv run"

@@ -49,7 +49,27 @@ Link the files from `SKILL.md`:
 
 - Link every file directly from `SKILL.md`. Never link from one file to another, because the agent may read a nested file only in part.
 - Say when to read each file: "To do X, read `references/x.md`." A link with no condition is often skipped.
-- Say "Run `scripts/x.py`" or "Read `scripts/x.py` for the algorithm" for each script.
+- Say "Run `uv run scripts/x.py`" or "Read `scripts/x.py` for the algorithm" for each script.
+
+## Writing scripts and assets
+
+- Write every script in Python, never in shell or JavaScript, so one runtime covers every platform.
+
+- Declare the Python version and every dependency with a version bound in an inline metadata header at the top of the script, so the script needs no install step:
+
+  ```python
+  #!/usr/bin/env -S uv run --script
+  # /// script
+  # requires-python = ">=3.12"
+  # dependencies = ["jsonschema>=4"]
+  # ///
+  ```
+
+- Run every script with `uv run scripts/x.py`, never with `python` or `pip install`, so uv builds the environment from that header.
+
+- Split a large script or asset into smaller files, one per responsibility, when the agent runs or copies them and does not read them, so the split costs no tokens. Join the parts with a build script when the output must be one file. Keep a file the agent reads, such as a reference, in one piece.
+
+- Format every source file in `scripts/` and `assets/` with the repo's formatter, as the writing-code skill sets it, and add the paths to the formatter hook.
 
 ## Testing the skill
 
