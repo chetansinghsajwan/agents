@@ -1,6 +1,6 @@
 ---
 name: designing-mobile-ui
-description: Designs and reviews the mobile (phone) layout of an app, including navigation, the bottom tab bar, the sidebar drawer, touch targets, safe areas and sticky bars. Use when adding or changing a mobile or responsive screen, a bottom nav, a tab bar, a hamburger menu or a drawer, or when reviewing a UI for phones. General code style is in the writing-code skill.
+description: Designs and reviews the mobile (phone) layout of an app, including navigation, the bottom tab bar, the sidebar drawer, touch targets, tap feedback, safe areas and sticky bars. Use when adding or changing a mobile or responsive screen, a bottom nav, a tab bar, a hamburger menu or a drawer, or when reviewing a UI for phones. General code style is in the writing-code skill.
 ---
 
 # Designing mobile UI
@@ -39,6 +39,14 @@ description: Designs and reviews the mobile (phone) layout of an app, including 
 - Set the font size of a text field to 16px or more, because a smaller size makes iOS zoom the page on focus.
 - Replace hover with a visible pressed state. Never put an action only behind hover or right-click.
 
+## Giving touch feedback
+
+- Remove the browser's tap flash, the light blue box with sharp corners, with `-webkit-tap-highlight-color: transparent` on `*`. Show the pressed state with your own style instead.
+- Stop button labels from being selected on a touch or a long press. On buttons, links, `summary` and elements with a `button`, `tab`, `menuitem` or `option` role, set `user-select: none` and `-webkit-touch-callout: none`.
+- Set `touch-action: manipulation` on the same elements, so a tap has no double-tap-zoom delay.
+- Keep text a user may copy, such as a note, a title in a detail view or a field value, selectable. Never set `user-select: none` on the page body.
+- Put these rules in the global base stylesheet once, never per component.
+
 ## Laying out the page
 
 - Stack the controls of a page header in rows that wrap. Give a search field the full row.
@@ -55,4 +63,4 @@ Report one finding per line, then ask before fixing:
 1. <screen or file>: <problem>. Fix: <change>.
 ```
 
-Check these in order: the tab count, that every other place is in the drawer, the safe-area padding, the target sizes, the sticky offsets, and the label and icon match across the tab bar, the drawer and the desktop sidebar.
+Check these in order: the tab count, that every other place is in the drawer, the safe-area padding, the target sizes, the tap flash and label selection, the sticky offsets, and the label and icon match across the tab bar, the drawer and the desktop sidebar.

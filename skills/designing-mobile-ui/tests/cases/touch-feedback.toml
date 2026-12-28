@@ -1,0 +1,15 @@
+prompt = "Write `base.css`: the global base styles that make buttons and links feel right on a phone touch screen."
+
+[[assertions]]
+type = "file_exists"
+path = "base.css"
+
+[[assertions]]
+type = "file_contains"
+path = "base.css"
+value = "-webkit-tap-highlight-color"
+
+[[assertions]]
+type = "file_contains"
+path = "base.css"
+value = "user-select: none"
