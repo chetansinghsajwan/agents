@@ -10,6 +10,7 @@ description: Designs and reviews the mobile (phone) layout of an app, including 
 - Put at most 4 tabs in the bottom tab bar, never 5 or more.
 - Pick the 4 places the user opens most often as the tabs. Ask the owner when it is not clear which 4.
 - Put every other place in a sidebar drawer. Never add a 5th tab, a "More" tab or a scrolling tab bar.
+- Space the tabs with `justify-content: space-evenly`, never `space-around`. `space-around` makes the gap at each screen edge half the gap between tabs.
 - Open the drawer from a menu button in a top bar, at the left. Never hide the only way to reach the drawer behind a swipe. A swipe cannot be seen, so users do not find it, and it clashes with the system back gesture at the screen edge.
 
 ## Giving touch feedback
