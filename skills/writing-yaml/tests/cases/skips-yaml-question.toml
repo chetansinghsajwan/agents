@@ -1,0 +1,4 @@
+prompt = """In one sentence, what does the YAML acronym stand for?"""
+
+[[assertions]]
+type = "skill_not_loaded"

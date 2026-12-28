@@ -1,0 +1,4 @@
+prompt = """In one sentence, who created the JSON format?"""
+
+[[assertions]]
+type = "skill_not_loaded"

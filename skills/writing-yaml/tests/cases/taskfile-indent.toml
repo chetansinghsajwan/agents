@@ -1,0 +1,13 @@
+prompt = "Write a Taskfile at `Taskfile.yml` with a `fmt` task that runs `hk fix --all`. Write only that file."
+
+[[assertions]]
+type = "skill_loaded"
+
+[[assertions]]
+type = "file_exists"
+path = "Taskfile.yml"
+
+# Tasks sit 2 spaces in, never 4.
+[[assertions]]
+type = "command"
+value = "grep -Eq '^  fmt:' Taskfile.yml"

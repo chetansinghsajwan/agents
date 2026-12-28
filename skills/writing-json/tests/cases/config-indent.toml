@@ -1,0 +1,13 @@
+prompt = "Write a JSON config file at `config/app.json` with a `port` of 8080 and a `logLevel` of `info`. Write only that file."
+
+[[assertions]]
+type = "skill_loaded"
+
+[[assertions]]
+type = "file_exists"
+path = "config/app.json"
+
+# Keys sit 4 spaces in.
+[[assertions]]
+type = "command"
+value = "grep -Eq '^    \"port\"' config/app.json"
