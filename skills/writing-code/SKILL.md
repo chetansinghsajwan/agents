@@ -1,6 +1,6 @@
 ---
 name: writing-code
-description: Writes, changes, structures and reviews code, and chooses names in it. Use when writing or editing code, adding doc comments, deciding where code or files go, designing which layer owns a responsibility, choosing config file locations and formats, setting up env files (.envrc), or naming or renaming variables, functions, types, modules, files, CLI flags, config keys or Taskfile tasks. Language-specific rules are in the writing-python, writing-rust, writing-typescript and writing-nix skills.
+description: Writes, changes, structures and reviews code and the tooling of a repo, and chooses names in them. Use when writing or editing code, adding doc comments, deciding where code or files go, designing which layer owns a responsibility, naming or renaming variables, functions, types, modules, files, CLI flags, config keys or Taskfile tasks, or when creating a repo, adding or changing its editorconfig, style guide, Taskfile, git hooks, formatters, linters, vulnerability scanners, .envrc, config files or generated code, choosing a tool for a language, or reviewing or auditing a repo. Language-specific rules are in the writing-python, writing-rust, writing-typescript and writing-nix skills. The dev env is in managing-dev-environments, pipelines in writing-ci-cd-pipelines.
 ---
 
 # Writing Code
@@ -27,12 +27,67 @@ A repo's own conventions and `docs/style-guide.md` win over this skill. Read the
 
 ## Configuring a repo
 
+- Follow the repo's own conventions in a repo the user does not own.
+- Run every dev tool inside the repo's dev env, including in CI/CD, and keep one dev env manager per repo.
+- Treat a repo with one language and no CI/CD pipeline as small. It needs only the dev env, editorconfig, a formatter and a Taskfile with `fmt`. Apply every rule in this section and the next three to any other repo.
+- Add editorconfig.
+- Add `docs/style-guide.md` specifying the style. It is the source of truth for style, and the repo's own AGENTS.md links to it.
+- Add a formatter and a linter for every language used in the repo. If no good linter exists for a language, record that in `docs/style-guide.md`.
+- Add the required kinds of vulnerability scanner (see "Choosing tools").
+- Add `.tmp` to `.gitignore` and to the formatter and linter excludes.
 - Add a `.envrc` to load the environment, and a `.envrc.sample` that lists every variable with a safe placeholder value.
 - Add `.envrc.local` to `.gitignore`, and source it from `.envrc` for machine-local overrides.
 - Keep tool config files in a `.config` directory at the repo root, not loose in the root, when the tool allows a custom path.
 - Write config files in TOML.
 - Generate code with a task, and add a task that regenerates and fails on a diff. Run it from `check`, so stale generated files fail CI.
 - Use YAML only when a tool requires it, such as a Taskfile or a GitHub Actions workflow. Never choose it otherwise.
+
+## Writing the Taskfile
+
+- Add a Taskfile, and make bare `task` list the available tasks (a `default` task that runs `task --list`).
+- Use these names, so `task <name>` works the same in every repo:
+  - `setup`: install dependencies and prepare the repo. It does not install the dev env manager itself.
+  - `fmt`: format the code.
+  - `test`: run the tests.
+  - `scan`: run the vulnerability scanners.
+  - `check`: run the fmt check and every linter. Pre-commit and CI call it.
+- Make `setup`, `fmt`, `check` and `test` mandatory when the repo has code. Make `scan` mandatory when it has dependencies. Add other tasks for any other repeatable action.
+- Run the tasks inside the dev env.
+
+## Setting up git hooks
+
+- Make hooks and CI call Taskfile tasks, never the raw tools, so there is one source of truth. CI runs `check`, `test` and `scan`.
+- Run `fmt` and `check` in pre-commit, never `test` or `scan`.
+- Verify Conventional Commits in commit-msg.
+- Run `test` and `scan` in pre-push, only when pushing the main branch.
+
+## Choosing tools
+
+- Prefer tools written in Rust or Go. Fall back to others only when no Rust or Go tool does the job, for example bats, shellcheck and semgrep.
+- Task runner: Taskfile.dev.
+- Git hooks and formatter runner: hk, so `task fmt` is one command for every language.
+- Spell check: typos.
+- Commit messages: Conventional Commits, written with the writing-commit-messages skill and verified by cocogitto (`cog verify`). Cocogitto also generates changelogs.
+- Vulnerability scanners: osv-scanner for dependencies, gitleaks for secrets, semgrep for SAST, trivy for containers and IaC.
+- Per language (Python, Rust and Nix tools are in the writing-python, writing-rust and writing-nix skills):
+  - GitHub Actions: actionlint for syntax, zizmor (`--offline`) for security.
+  - JSON, JS, TS: Biome for format and lint (oxlint is an alternative linter), Bun for packages and tests, tsc, the native Go compiler, for type checks. See the writing-typescript skill.
+  - Markdown: `rumdl fmt` then dprint to format (rumdl fixes structure, dprint sets the layout), rumdl to lint.
+  - Shell: shfmt to format, shellcheck to lint, bats for tests.
+  - TOML: taplo to format and lint.
+  - YAML: yamlfmt to format. No linter.
+
+## Reviewing a repo
+
+Run it when a repo is first set up and when asked for a review or audit. Do not run it on every small change.
+
+Report findings as numbered points and fix nothing without asking. Check that:
+
+1. The repo follows every rule in "Configuring a repo", "Writing the Taskfile" and "Setting up git hooks".
+2. The dev env passes the managing-dev-environments review, and no dev tool exists for a language the repo does not use.
+3. The pipeline passes the writing-ci-cd-pipelines review.
+4. Lockfiles such as `flake.lock` are committed.
+5. Every tool matches "Choosing tools", or the style guide records why not.
 
 ## Controlling flow
 
