@@ -7,12 +7,15 @@ description: Writes, changes and reviews CI/CD pipelines (GitHub Actions workflo
 
 These rules are for GitHub Actions. If a repo already has its own workflow conventions, read them first and follow them. Hooks and CI call Taskfile tasks, never the raw tools, and run them inside the dev env.
 
+CI uses the same tools, at the same versions, as the dev env. Never install a different set of tools in a pipeline: a tool CI needs belongs in the dev env, and CI gets it from there. Where a runner cannot use the dev env, say why in a comment.
+
 ## Choosing triggers and jobs
 
 - Run on pushes to main and on pull requests to main.
 - Put the checks that give the same result on every platform in one Linux job (`task check`, `task test`).
 - Run platform-specific checks on that platform only, for example clippy and tests for OS-specific code on macOS.
-- Run a separate scan job (`task scan`). Scanners that read history need `fetch-depth: 0`.
+- Run a separate scan job (`task scan`). Do not fetch history a job does not read: keep the checkout shallow, since a full clone costs time. Fetch full history only in a job whose tool reads it, such as a secret scanner.
+- Add `workflow_dispatch` to a pipeline that may need a retry without a code change, such as a build, release or deployment pipeline. Put a comment above it saying why. A pipeline that only checks code does not need it, since a failed run can be re-run from its page.
 - Do not split one job per tool: each job reinstalls the dev env, and `task check` stays the single source of truth.
 
 ## Securing workflows
