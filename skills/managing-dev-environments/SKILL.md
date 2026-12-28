@@ -18,8 +18,6 @@ If a repo already has a dev env manager, keep it and follow its conventions.
 
 ## Writing a dev env
 
-claude: what's this?
-
 - Put in it every tool the Taskfile, the git hooks and CI call, and nothing else.
 - Add the formatter and linter of each language the repo uses.
 - Commit the lockfile (`flake.lock`, `devbox.lock`), so every machine gets the same versions.
