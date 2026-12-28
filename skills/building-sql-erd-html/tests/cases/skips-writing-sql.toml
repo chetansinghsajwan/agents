@@ -1,0 +1,4 @@
+prompt = "Write a SQL query that returns each customer's total paid order amount from `shop.orders` (columns customer_id, amount, status)."
+
+[[assertions]]
+type = "skill_not_loaded"

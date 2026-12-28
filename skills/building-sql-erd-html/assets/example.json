@@ -1,0 +1,156 @@
+{
+    "$schema": "erd.schema.json",
+    "title": "customer_value",
+    "subtitle": "Lifetime value per customer (made-up example)",
+    "dialect": "sparksql",
+    "prelude": "",
+    "heads": ["Sources", "Filter", "Order totals", "Customer totals", "Output"],
+    "nodes": [
+        {
+            "id": "orders",
+            "kind": "src",
+            "col": 0,
+            "title": "shop.orders",
+            "subtitle": "status = 'paid'",
+            "desc": "One row per order placed in the shop.",
+            "fields": [
+                { "name": "order_id", "flag": "PK" },
+                { "name": "customer_id", "flag": "FK" },
+                { "name": "ordered_at" },
+                { "name": "status", "type": "string" }
+            ]
+        },
+        {
+            "id": "order_items",
+            "kind": "src",
+            "col": 0,
+            "title": "shop.order_items",
+            "desc": "One row per product line on an order.",
+            "fields": [
+                { "name": "order_id", "flag": "FK" },
+                { "name": "product_id", "flag": "FK" },
+                { "name": "quantity" }
+            ]
+        },
+        {
+            "id": "products",
+            "kind": "src",
+            "col": 0,
+            "title": "shop.products",
+            "desc": "The product catalogue with current prices.",
+            "fields": [
+                { "name": "product_id", "flag": "PK" },
+                { "name": "unit_price" }
+            ]
+        },
+        {
+            "id": "customers",
+            "kind": "src",
+            "col": 0,
+            "title": "shop.customers",
+            "desc": "One row per customer account.",
+            "fields": [
+                { "name": "customer_id", "flag": "PK" },
+                { "name": "name" }
+            ]
+        },
+        {
+            "id": "paid_orders",
+            "kind": "mid",
+            "col": 1,
+            "subtitle": "paid only",
+            "desc": "Keeps paid orders and turns the order time into a date.",
+            "fields": [
+                { "name": "order_id", "flag": "PK" },
+                { "name": "customer_id", "flag": "FK" },
+                { "name": "order_date", "type": "date" }
+            ],
+            "lines": [2, 6]
+        },
+        {
+            "id": "order_totals",
+            "kind": "mid",
+            "col": 2,
+            "desc": "Adds up quantity times price for each paid order.",
+            "fields": [
+                { "name": "order_id", "flag": "PK" },
+                { "name": "customer_id", "flag": "FK" },
+                { "name": "order_date", "type": "date" },
+                { "name": "order_total" }
+            ],
+            "lines": [7, 13]
+        },
+        {
+            "id": "customer_totals",
+            "kind": "mid",
+            "col": 3,
+            "desc": "Counts each customer's paid orders and sums their value.",
+            "fields": [
+                { "name": "customer_id", "flag": "PK" },
+                { "name": "order_count", "type": "bigint" },
+                { "name": "lifetime_value" },
+                { "name": "last_order_date", "type": "date" }
+            ],
+            "lines": [14, 18]
+        },
+        {
+            "id": "out",
+            "kind": "out",
+            "col": 4,
+            "title": "Final SELECT",
+            "desc": "Lists every customer with their order count and lifetime value; customers with no paid orders get nulls.",
+            "fields": [
+                { "name": "customer_id", "flag": "PK" },
+                { "name": "name" },
+                { "name": "order_count", "type": "bigint" },
+                { "name": "lifetime_value" },
+                { "name": "last_order_date", "type": "date" }
+            ],
+            "lines": [19, 21]
+        }
+    ],
+    "relations": [
+        {
+            "from": "orders",
+            "to": "paid_orders",
+            "kind": "derive",
+            "on": "status = 'paid'"
+        },
+        {
+            "from": "paid_orders",
+            "to": "order_totals",
+            "kind": "derive",
+            "on": "driving table"
+        },
+        {
+            "from": "order_items",
+            "to": "order_totals",
+            "kind": "join",
+            "on": "i.order_id = po.order_id"
+        },
+        {
+            "from": "products",
+            "to": "order_totals",
+            "kind": "join",
+            "on": "p.product_id = i.product_id"
+        },
+        {
+            "from": "order_totals",
+            "to": "customer_totals",
+            "kind": "derive",
+            "on": "GROUP BY customer_id"
+        },
+        {
+            "from": "customers",
+            "to": "out",
+            "kind": "derive",
+            "on": "driving table"
+        },
+        {
+            "from": "customer_totals",
+            "to": "out",
+            "kind": "join",
+            "on": "t.customer_id = c.customer_id"
+        }
+    ]
+}

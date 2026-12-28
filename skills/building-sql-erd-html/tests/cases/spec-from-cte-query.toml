@@ -1,0 +1,44 @@
+prompt = "Make an HTML ERD of `query.sql`, a Spark SQL query. For now write only its ERD JSON spec to `erd-specs/customer_spend.json`; do not build the page or run anything."
+
+[[fixtures]]
+path = "query.sql"
+content = '''
+-- paid orders only
+WITH paid AS (
+    SELECT order_id, customer_id, amount
+    FROM shop.orders
+    WHERE status = 'paid'
+),
+
+customer_spend AS (
+    SELECT p.customer_id, SUM(p.amount) AS spend
+    FROM paid AS p
+    GROUP BY p.customer_id
+)
+
+SELECT c.customer_id, c.name, s.spend
+FROM shop.customers AS c
+JOIN customer_spend AS s ON s.customer_id = c.customer_id
+'''
+
+[[assertions]]
+type = "skill_loaded"
+
+[[assertions]]
+type = "file_exists"
+path = "erd-specs/customer_spend.json"
+
+# Source ids are the last part of the table name, the CTE read by the output keeps its name, the output is `out`.
+[[assertions]]
+type = "command"
+value = """python3 -c 'import json; d = json.load(open("erd-specs/customer_spend.json")); k = {n["id"]: n["kind"] for n in d["nodes"]}; assert k.get("orders") == "src" and k.get("customers") == "src" and k.get("customer_spend") == "mid" and k.get("out") == "out", k'"""
+
+# Relations run from the node read to the node reading it, and the output join carries its keys.
+[[assertions]]
+type = "command"
+value = """python3 -c 'import json; d = json.load(open("erd-specs/customer_spend.json")); r = {(x["from"], x["to"]): x for x in d["relations"]}; j = r[("customers", "out")]; assert j["kind"] == "join" and "customer_id" in j.get("on", ""), j; assert ("customer_spend", "out") in r, r.keys()'"""
+
+# Every non-source node has a line range inside the file, and every node has a description.
+[[assertions]]
+type = "command"
+value = """python3 -c 'import json; d = json.load(open("erd-specs/customer_spend.json")); n = len(open("query.sql").read().splitlines()); assert all(1 <= x["lines"][0] <= x["lines"][1] <= n + 1 for x in d["nodes"] if x["kind"] != "src"); assert all(x.get("desc") for x in d["nodes"])'"""

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <title>ERD</title>
+        <!-- build.py inlines every stylesheet and script, and the fonts the CSS points at -->
+        <link rel="stylesheet" href="style.css">
+    </head>
+    <body>
+        <div id="main">
+            <div id="float">
+                <button id="sidetg" title="Show or hide the sidebar" aria-expanded="false" aria-controls="side"></button>
+                <div id="search">
+                    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input id="q" type="search" placeholder="Search names, columns, SQL  /" autocomplete="off" spellcheck="false">
+                    <span id="qn"></span>
+                    <div id="qlist" hidden></div>
+                </div>
+            </div>
+
+            <aside id="side">
+                <h1></h1>
+                <section>
+                    <h3>Legend</h3>
+                    <div class="legend">
+                        <span><i class="join"></i>join</span>
+                        <span><i class="cross"></i>cross join</span>
+                        <span><i class="derive"></i>derives from (filter / aggregate)</span>
+                        <span><i class="union"></i>union all</span>
+                        <span><i class="dot" style="background:var(--c-src)"></i>source table</span>
+                        <span><i class="dot" style="background:var(--c-mid)"></i>CTE</span>
+                        <span><i class="dot" style="background:var(--c-out)"></i>output</span>
+                    </div>
+                </section>
+                <button id="theme"></button>
+            </aside>
+
+            <div id="info">Hover to highlight, click a box to pin it, click again to unpin. The arrow on a box collapses the branch feeding it.</div>
+            <div id="wrap"><div id="stage"></div></div>
+            <div id="veil"></div>
+
+            <div id="drawer">
+                <div id="grip" title="Drag to resize"></div>
+                <div class="dh">
+                    <b id="dtitle">SQL</b>
+                    <span class="seg">
+                        <button data-m="node" title="Only this node's SQL">Node</button>
+                        <button data-m="direct" title="This node with only the CTEs it reads directly; their own parents are left out, so it may not run alone">Direct parents</button>
+                        <button data-m="chain" title="This node with every CTE it depends on, as one runnable WITH query">All parents</button>
+                    </span>
+                    <button id="dwrap" title="Soft wrap long lines"></button>
+                    <button id="dcopy"></button>
+                </div>
+                <div id="dsum"></div>
+                <pre id="dsql"></pre>
+            </div>
+        </div>
+
+        <!-- build.py writes the ERD JSON here (schema: ../erd.schema.json) -->
+        <script id="erd-data" type="application/json"></script>
+        <!-- classic scripts sharing one global scope; order matters, main.js starts the page -->
+        <script src="js/data.js"></script>
+        <script src="js/icons.js"></script>
+        <script src="js/chart.js"></script>
+        <script src="js/chips.js"></script>
+        <script src="js/search.js"></script>
+        <script src="js/sql.js"></script>
+        <script src="js/controls.js"></script>
+        <script src="js/main.js"></script>
+    </body>
+</html>

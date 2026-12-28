@@ -1,0 +1,31 @@
+prompt = "I need a lineage diagram in HTML of the SQL Server report query in `report.sql`. Write only the ERD JSON spec to `erd-specs/report.json` for now; do not build the page or run anything."
+
+[[fixtures]]
+path = "report.sql"
+content = '''
+DECLARE @FromDate DATE = '2026-01-01',
+        @ToDate   DATE = '2026-01-31';
+
+WITH period_sales AS (
+    SELECT s.store_id, CAST(SUM(s.amount) AS DECIMAL(18, 2)) AS total
+    FROM dbo.sales AS s
+    WHERE s.sold_on BETWEEN @FromDate AND @ToDate
+    GROUP BY s.store_id
+)
+SELECT st.store_name, ps.total
+FROM dbo.stores AS st
+JOIN period_sales AS ps ON ps.store_id = st.store_id;
+'''
+
+[[assertions]]
+type = "skill_loaded"
+
+# The DECLARE goes in the prelude, the dialect is tsql, and no node's lines include the DECLARE.
+[[assertions]]
+type = "command"
+value = """python3 -c 'import json; d = json.load(open("erd-specs/report.json")); assert d["dialect"] == "tsql" and "DECLARE" in d.get("prelude", ""), d.get("prelude"); assert all(x["lines"][0] > 3 for x in d["nodes"] if x.get("lines")), [x.get("lines") for x in d["nodes"]]'"""
+
+# The CAST proves the type of `total`, so it carries a decimal type.
+[[assertions]]
+type = "command"
+value = """python3 -c 'import json; d = json.load(open("erd-specs/report.json")); t = [f.get("type", "") for n in d["nodes"] if n["id"] == "period_sales" for f in n["fields"] if f["name"] == "total"]; assert t and "decimal" in t[0].lower(), t'"""

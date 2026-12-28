@@ -1,0 +1,4 @@
+prompt = "In two sentences, what is the difference between a CTE and a subquery?"
+
+[[assertions]]
+type = "skill_not_loaded"
