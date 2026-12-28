@@ -23,6 +23,7 @@ A repo's own conventions and `docs/style-guide.md` win over this skill. Read the
 
 - Arrange code by intention and domain, not by size. Give each concern its own file, even when it is a short piece of code. For example, put a tool's actions in one file and their default keys in another.
 - Name a file with one or two words for its concern, such as `binds.rs` for the default bindings. Names inside the file can be fuller (`DefaultBinding`).
+- Separate logical units with one blank line: top-level blocks, functions, steps, jobs. Put a comment directly above what it describes, with the blank line above the comment, not between them.
 
 ## Configuring a repo
 
@@ -30,6 +31,7 @@ A repo's own conventions and `docs/style-guide.md` win over this skill. Read the
 - Add `.envrc.local` to `.gitignore`, and source it from `.envrc` for machine-local overrides.
 - Keep tool config files in a `.config` directory at the repo root, not loose in the root, when the tool allows a custom path.
 - Write config files in TOML.
+- Generate code with a task, and add a task that regenerates and fails on a diff. Run it from `check`, so stale generated files fail CI.
 - Use YAML only when a tool requires it, such as a Taskfile or a GitHub Actions workflow. Never choose it otherwise.
 
 ## Controlling flow
