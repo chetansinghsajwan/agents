@@ -1,3 +1,5 @@
 {
-  "formatter": { "indentStyle": "space", "indentWidth": 2 }
+    "formatter": { "indentStyle": "space", "indentWidth": 4 },
+    "javascript": { "formatter": { "quoteStyle": "single", "lineWidth": 100 } },
+    "css": { "formatter": { "lineWidth": 100 } }
 }
