@@ -69,6 +69,13 @@ Calibri 11pt body, colour-coded headings, flat lists. Shown here without a time 
 
 Status colours: On track #70AD47, Slightly at risk #ED7D31, At risk #C00000.
 
+### Copying into Microsoft Teams
+
+When the updates will be copied into Teams, use only the colours Teams supports: Blue #1E53A3, Bright red #FF0000, Green #2B9B62, Maroon #A5397A, Neon #BDCB4C, Orange #CD5937, Pink #E3008C, Purple #5C2E91, Red #C4314B, Teal #37797B, Yellow #FDC030.
+
+- Title, Status and Completed tasks headings: Blue #1E53A3. Outstanding tasks: Orange #CD5937. Risks/Blockers: Red #C4314B. Next priorities: Purple #5C2E91. Other updates: no colour, as Teams has no grey.
+- Status: On track Green #2B9B62, Slightly at risk Orange #CD5937, At risk Red #C4314B.
+
 ## Using the plain text template
 
 ```text

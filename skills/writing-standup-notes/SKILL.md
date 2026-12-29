@@ -101,6 +101,14 @@ Save as a `.html` file and share it. Use inline styles only, so it survives past
 
 Section headings are #2E75B6, except Availability and priorities (#C55A11) and Done (#00A651). Escape `&` as `&amp;`.
 
+### Copying into Microsoft Teams
+
+When the notes will be copied into Teams, use only the colours Teams supports: Blue #1E53A3, Bright red #FF0000, Green #2B9B62, Maroon #A5397A, Neon #BDCB4C, Orange #CD5937, Pink #E3008C, Purple #5C2E91, Red #C4314B, Teal #37797B, Yellow #FDC030.
+
+- Title and section headings: Blue #1E53A3. Availability and priorities: Orange #CD5937. Done: Green #2B9B62.
+- People, in order of first appearance: #5C2E91, #E3008C, #37797B, #A5397A, #C4314B, #FF0000, #FDC030, #BDCB4C. Neon and Yellow read poorly on a light background, so they come last.
+- With more than 8 people, colours repeat; give the same colour to people in different workstreams where possible.
+
 ### Writing plain text
 
 Same structure and order, no colour or markup.
