@@ -10,6 +10,10 @@ function updateChips() {
     const cur = selected ?? hovered; // pinned node, else the hovered one
     if (!cur) return;
     const v = viewRect();
+    // keep chips clear of the status line at the bottom and of the side panel while it is open
+    v.b -= info.offsetHeight + 20;
+    if (document.getElementById('main').classList.contains('side-open'))
+        v.l += document.getElementById('side').offsetWidth + 24;
     const seen = (id, m = 0) => {
         const P = pos[id],
             h = boxes[id].offsetHeight;
@@ -103,7 +107,10 @@ function updateChips() {
             }
     }
     cs.forEach((o) => {
-        o.c.style.top = o.y + 'px';
+        // the anchor points only stay 90px inside the view and the spread can push chips past the top,
+        // so keep each whole chip on screen
+        o.c.style.top = Math.max(o.y, v.t + 18) + 'px';
+        o.c.style.left = Math.min(Math.max(o.x, v.l + 32 + o.w / 2), v.r - o.w / 2) + 'px';
     });
 }
 let chipFrame = 0;
