@@ -61,9 +61,21 @@
             "subtitle": "paid only",
             "desc": "Keeps paid orders and turns the order time into a date.",
             "fields": [
-                { "name": "order_id", "flag": "PK" },
-                { "name": "customer_id", "flag": "FK" },
-                { "name": "order_date", "type": "date" }
+                {
+                    "name": "order_id",
+                    "flag": "PK",
+                    "from": ["orders.order_id"]
+                },
+                {
+                    "name": "customer_id",
+                    "flag": "FK",
+                    "from": ["orders.customer_id"]
+                },
+                {
+                    "name": "order_date",
+                    "type": "date",
+                    "from": ["orders.ordered_at"]
+                }
             ],
             "lines": [2, 6]
         },
@@ -73,10 +85,25 @@
             "col": 2,
             "desc": "Adds up quantity times price for each paid order.",
             "fields": [
-                { "name": "order_id", "flag": "PK" },
-                { "name": "customer_id", "flag": "FK" },
-                { "name": "order_date", "type": "date" },
-                { "name": "order_total" }
+                {
+                    "name": "order_id",
+                    "flag": "PK",
+                    "from": ["paid_orders.order_id"]
+                },
+                {
+                    "name": "customer_id",
+                    "flag": "FK",
+                    "from": ["paid_orders.customer_id"]
+                },
+                {
+                    "name": "order_date",
+                    "type": "date",
+                    "from": ["paid_orders.order_date"]
+                },
+                {
+                    "name": "order_total",
+                    "from": ["order_items.quantity", "products.unit_price"]
+                }
             ],
             "lines": [7, 13]
         },
@@ -86,10 +113,25 @@
             "col": 3,
             "desc": "Counts each customer's paid orders and sums their value.",
             "fields": [
-                { "name": "customer_id", "flag": "PK" },
-                { "name": "order_count", "type": "bigint" },
-                { "name": "lifetime_value" },
-                { "name": "last_order_date", "type": "date" }
+                {
+                    "name": "customer_id",
+                    "flag": "PK",
+                    "from": ["order_totals.customer_id"]
+                },
+                {
+                    "name": "order_count",
+                    "type": "bigint",
+                    "from": ["order_totals.order_id"]
+                },
+                {
+                    "name": "lifetime_value",
+                    "from": ["order_totals.order_total"]
+                },
+                {
+                    "name": "last_order_date",
+                    "type": "date",
+                    "from": ["order_totals.order_date"]
+                }
             ],
             "lines": [14, 18]
         },
@@ -100,11 +142,26 @@
             "title": "Final SELECT",
             "desc": "Lists every customer with their order count and lifetime value; customers with no paid orders get nulls.",
             "fields": [
-                { "name": "customer_id", "flag": "PK" },
-                { "name": "name" },
-                { "name": "order_count", "type": "bigint" },
-                { "name": "lifetime_value" },
-                { "name": "last_order_date", "type": "date" }
+                {
+                    "name": "customer_id",
+                    "flag": "PK",
+                    "from": ["customers.customer_id"]
+                },
+                { "name": "name", "from": ["customers.name"] },
+                {
+                    "name": "order_count",
+                    "type": "bigint",
+                    "from": ["customer_totals.order_count"]
+                },
+                {
+                    "name": "lifetime_value",
+                    "from": ["customer_totals.lifetime_value"]
+                },
+                {
+                    "name": "last_order_date",
+                    "type": "date",
+                    "from": ["customer_totals.last_order_date"]
+                }
             ],
             "lines": [19, 21]
         }

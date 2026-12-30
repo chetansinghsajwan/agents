@@ -41,6 +41,12 @@
     --cm: #6a7385;
     --ph: #c2410c;
     --code: #f7f8fb;
+    --a0: #db2777;
+    --a1: #0891b2;
+    --a2: #65a30d;
+    --a3: #c026d3;
+    --a4: #ca8a04;
+    --a5: #4f46e5;
 }
 [data-theme="dark"] {
     --bg: #0e1117;
@@ -70,6 +76,12 @@
     --cm: #8b949e;
     --ph: #ff9b6b;
     --code: #12161e;
+    --a0: #f472b6;
+    --a1: #22d3ee;
+    --a2: #a3e635;
+    --a3: #e879f9;
+    --a4: #facc15;
+    --a5: #a5b4fc;
     color-scheme: dark;
 }
 * {
@@ -374,8 +386,6 @@ h1 small {
     fill: none;
     stroke-width: 1.6;
     stroke-linecap: round;
-    pointer-events: stroke;
-    cursor: pointer;
     opacity: 0.5;
     transition:
         opacity 0.15s,
@@ -748,6 +758,56 @@ h1 small {
     white-space: pre;
     font-variant-ligatures: none;
     background: transparent;
+}
+.al {
+    color: var(--ac);
+    font-weight: 600;
+    border-radius: 3px;
+    cursor: default;
+}
+.ref .al {
+    color: inherit;
+    box-shadow: inset 0 -2px 0 var(--ac);
+}
+.al.hot {
+    background: color-mix(in srgb, var(--ac) 24%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ac) 60%, transparent);
+}
+#dsql .ln.hot,
+#dsql .ln.fwl {
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.al.pin {
+    box-shadow: 0 0 0 1.5px var(--ac);
+}
+/* column trace: the hovered column, the columns it comes from and feeds, and their names in the SQL */
+.f[data-k] {
+    cursor: pointer;
+}
+#stage.flin .box:not(.flin) {
+    opacity: 0.3;
+}
+#stage.flin .box.flin {
+    opacity: 1;
+}
+.box.flin .f:not(.lin) {
+    opacity: 0.35;
+}
+.f.lin {
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.f.lin.me {
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+.f.lin.pin {
+    box-shadow:
+        inset 3px 0 0 var(--accent),
+        inset 0 0 0 1px var(--accent);
+}
+.w.fw {
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 .k {
     color: var(--kw);

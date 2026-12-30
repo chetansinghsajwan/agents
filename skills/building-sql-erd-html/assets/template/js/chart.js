@@ -27,7 +27,7 @@ for (const [id, kind, col, title, sub, fields] of E) {
         fields
             .map(
                 ([n, f, t]) =>
-                    `<div class="f"><span>${n}</span>${t ? `<i>${t}</i>` : ''}${f ? `<b>${f}</b>` : ''}</div>`,
+                    `<div class="f" data-k="${id}.${n}"><span>${n}</span>${t ? `<i>${t}</i>` : ''}${f ? `<b>${f}</b>` : ''}</div>`,
             )
             .join('');
     stage.appendChild(d);
@@ -120,7 +120,6 @@ function upstream(id, seen = new Set()) {
 }
 
 const info = document.getElementById('info');
-const label = { join: 'JOIN', cross: 'CROSS JOIN', derive: 'FROM', union: 'UNION ALL' };
 function focus(ids, edges, text) {
     Object.entries(boxes).forEach(([id, d]) => d.classList.toggle('dim', !ids.has(id)));
     paths.forEach((r) => {
@@ -131,7 +130,7 @@ function focus(ids, edges, text) {
 }
 let selected = null;
 const HINT =
-    'Hover to highlight, click a box to pin it, click again to unpin. The arrow on a box collapses the branch feeding it. Press / to search names, columns and SQL; Enter for the next match.';
+    'Hover to highlight, click a box to pin it, click again to unpin. Hover a column or an alias to trace it, click it to pin the trace. The arrow on a box collapses the branch feeding it. Press / to search names, columns and SQL; Enter for the next match.';
 function focusNode(id) {
     const es = new Set(paths.filter((r) => r.a === id || r.b === id));
     const ids = new Set([id]);
@@ -149,7 +148,8 @@ function reset() {
     });
     paths.forEach((r) => r.p.classList.remove('hi', 'dim'));
     info.textContent = HINT;
-    if (selected) focusNode(selected);
+    // after an unpin, a node still under the pointer keeps its preview
+    if (selected ?? hovered) focusNode(selected ?? hovered);
     else clearSql();
     applySearch(); // only rings and the counter while a node is pinned
     updateChips();
@@ -184,19 +184,6 @@ function viewRect() {
         b: t + wrap.clientHeight,
     };
 }
-paths.forEach((r) => {
-    r.p.addEventListener(
-        'mouseenter',
-        () =>
-            !selected &&
-            focus(
-                new Set([r.a, r.b]),
-                new Set([r]),
-                `${r.a} -> ${r.b} [${label[r.kind]}]: ${r.cond}`,
-            ),
-    );
-    r.p.addEventListener('mouseleave', () => !selected && reset());
-});
 Object.entries(boxes).forEach(([id, d]) => {
     d.addEventListener('mouseenter', () => {
         hovered = id;

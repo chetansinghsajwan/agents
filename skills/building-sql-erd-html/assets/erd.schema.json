@@ -65,7 +65,7 @@
                     },
                     "fields": {
                         "type": "array",
-                        "description": "Key and used columns only.",
+                        "description": "Key and used columns only, except on the out node, which lists every output column.",
                         "items": {
                             "type": "object",
                             "required": ["name"],
@@ -76,6 +76,15 @@
                                 "type": {
                                     "type": "string",
                                     "description": "Only when the SQL shows it, such as a CAST target; omit otherwise."
+                                },
+                                "from": {
+                                    "type": "array",
+                                    "description": "The parent fields this column is made from, as node.field, each a listed field of an upstream node. Omit for a source column, a literal or a column made in this node only.",
+                                    "items": {
+                                        "type": "string",
+                                        "pattern": "^[^.]+\\..+$"
+                                    },
+                                    "uniqueItems": true
                                 }
                             }
                         }

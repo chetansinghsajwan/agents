@@ -71,6 +71,26 @@ def validate(data: dict) -> list[str]:
             errors.append(f"{n['id']}: lines run backwards")
     for r in data["relations"]:
         errors += [f"relation {r['from']} -> {r['to']}: unknown id {x}" for x in (r["from"], r["to"]) if x not in ids]
+    # a field's from names a field of a node upstream of it
+    fields = {f"{n['id']}.{f['name']}" for n in data["nodes"] for f in n.get("fields", [])}
+    parents: dict[str, set[str]] = {}
+    for r in data["relations"]:
+        parents.setdefault(r["to"], set()).add(r["from"])
+
+    def upstream(i: str, seen: set[str]) -> set[str]:
+        for p in parents.get(i, set()) - seen:
+            seen.add(p)
+            upstream(p, seen)
+        return seen
+
+    for n in data["nodes"]:
+        ups = upstream(n["id"], set())
+        for f in n.get("fields", []):
+            for ref in f.get("from", []):
+                if ref not in fields:
+                    errors.append(f"{n['id']}.{f['name']}: from {ref} is not a field")
+                elif ref.split(".", 1)[0] not in ups:
+                    errors.append(f"{n['id']}.{f['name']}: from {ref} is not upstream")
     errors += [f"column {c} ({h}) has no nodes" for c, h in enumerate(data["heads"])
                if not any(n["col"] == c for n in data["nodes"])]
     return errors

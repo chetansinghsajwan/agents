@@ -5,14 +5,14 @@ const DATA = JSON.parse(document.getElementById('erd-data').textContent);
 const PRELUDE = DATA.prelude ?? ''; // statements the full query needs first, such as DECLARE
 const DESC = Object.fromEntries(DATA.nodes.map((n) => [n.id, n.desc ?? '']));
 const SQL = Object.fromEntries(DATA.nodes.filter((n) => n.sql).map((n) => [n.id, n.sql]));
-// id, kind, column, title, subtitle, fields [name, flag, type]
+// id, kind, column, title, subtitle, fields [name, flag, type, parent fields as node.field]
 const E = DATA.nodes.map((n) => [
     n.id,
     n.kind,
     n.col,
     n.title ?? n.id,
     n.subtitle ?? '',
-    (n.fields ?? []).map((f) => [f.name, f.flag ?? '', f.type ?? '']),
+    (n.fields ?? []).map((f) => [f.name, f.flag ?? '', f.type ?? '', f.from ?? []]),
 ]);
 // from, to, kind, condition
 const R = DATA.relations.map((r) => [r.from, r.to, r.kind, r.on ?? '']);

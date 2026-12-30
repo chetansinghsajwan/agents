@@ -35,10 +35,77 @@ const refId = (w) => {
     const l = w.toLowerCase();
     return REFID[l] ?? (l[0] === '_' ? REFID[l.slice(1)] : undefined);
 };
+// table aliases: each FROM/JOIN source gets a colour slot within its top-level statement
+// (a CTE or the final SELECT); its alias, or its name when it has none, marks it through the SQL
+const NOT_ALIAS = new Set([
+    ...KW,
+    ...'USING NATURAL SEMI ANTI LATERAL PIVOT UNPIVOT QUALIFY WINDOW TABLESAMPLE'.split(' '),
+]);
+const FROM_REF = /\b(?:FROM|JOIN)\s+([\w.`"[\]{}$]+)(?:\s+(?:AS\s+)?([A-Za-z_]\w*))?/gi;
+const ALIAS_SLOTS = 6;
+function aliasScopes(src) {
+    const scopes = [],
+        at = {};
+    let pos = 0;
+    for (const line of src.split('\n')) {
+        const head = line.match(/^(?:WITH\s+)?(\w+) AS \(|^SELECT\b/i);
+        // own: the node a statement belongs to; the final SELECT has none and belongs to the node shown
+        if (!scopes.length || head)
+            scopes.push({ start: pos, names: {}, own: head?.[1] ? refId(head[1]) : null });
+        pos += line.length + 1;
+    }
+    scopes.forEach((sc, si) => {
+        const text = src.slice(sc.start, scopes[si + 1]?.start ?? src.length);
+        let n = 0;
+        for (const r of text.matchAll(FROM_REF)) {
+            const [all, name] = r;
+            const last = name
+                .replace(/\{[^}]*\}/g, '')
+                .split('.')
+                .pop()
+                .replace(/[`"[\]]/g, '');
+            if (!/^\w+$/.test(last)) continue;
+            const alias = r[2] && !NOT_ALIAS.has(r[2].toUpperCase()) ? r[2] : null;
+            const info = {
+                key: `${si}:${(alias ?? last).toLowerCase()}`,
+                slot: n++ % ALIAS_SLOTS,
+                id: refId(last),
+            };
+            const nameAt = sc.start + r.index + all.indexOf(name);
+            at[nameAt + name.lastIndexOf(last)] = info;
+            if (alias) at[sc.start + r.index + all.length - alias.length] = info;
+            sc.names[(alias ?? last).toLowerCase()] = info;
+        }
+    });
+    return { scopes, at };
+}
+const CTE_HEAD = /\s+AS\s*\(/y;
+let sqlScopes = []; // statements of the SQL on show, for tracing its columns
 function highlight(src) {
     let out = '',
         last = 0,
         m;
+    const { scopes, at } = aliasScopes(src);
+    sqlScopes = scopes;
+    let si = 0;
+    // a word that names an alias in this statement, not a column after a dot and not a CTE header
+    const al = (word, i) => {
+        while (scopes[si + 1] && i >= scopes[si + 1].start) si++;
+        CTE_HEAD.lastIndex = i + word.length;
+        const info =
+            at[i] ??
+            (src[i - 1] !== '.' && !CTE_HEAD.test(src)
+                ? scopes[si]?.names[word.toLowerCase()]
+                : null);
+        if (info)
+            return `<span class="al" data-al="${info.key}" style="--ac:var(--a${info.slot})">${mk(word)}</span>`;
+        // any other word may be a column: after alias. it names that node's column, else a column of its statement
+        const q = src[i - 1] === '.' && src.slice(Math.max(0, i - 80), i - 1).match(/(\w+)\W?$/);
+        const qi = q && scopes[si]?.names[q[1].toLowerCase()];
+        return qi?.id
+            ? `<span class="w" data-k="${qi.id.toLowerCase()}.${word.toLowerCase()}">${mk(word)}</span>`
+            : `<span class="w" data-s="${si}">${mk(word)}</span>`;
+    };
     // after FROM or JOIN, follow the (maybe qualified) table name; its last part becomes a link when it names a node
     let inRef = false,
         refStart = null;
@@ -75,11 +142,11 @@ function highlight(src) {
                     out.slice(0, refStart) +
                     `<a class="ref" href="#" data-id="${id}" style="--kc:var(--c-${KIND[id]})" title="Jump to ${TITLE[id]} (${KT[KIND[id]][1]})">` +
                     out.slice(refStart) +
-                    mk(word) +
+                    al(word, m.index) +
                     '</a>';
-            else out += mk(word);
+            else out += al(word, m.index);
             inRef = false;
-        } else out += mk(word);
+        } else out += al(word, m.index);
         last = end;
     }
     return numberLines(out + esc(src.slice(last)));
@@ -109,6 +176,7 @@ function clearSql() {
         'Hover a node to preview its SQL, or click it to keep the preview.';
     dsql.dataset.raw = '';
     dsql.innerHTML = '';
+    relight();
 }
 let sqlMode = 'node',
     shownId = null;
@@ -143,6 +211,7 @@ function showSql(id) {
         dsql.innerHTML = highlight(dsql.dataset.raw);
         unlinkSelf(id);
         revealMark();
+        relight();
         return;
     }
     const text =
@@ -158,14 +227,47 @@ function showSql(id) {
     dsql.innerHTML = highlight(dsql.dataset.raw);
     unlinkSelf(id);
     revealMark();
+    relight();
 }
 dsql.addEventListener('click', (e) => {
     const a = e.target.closest('.ref');
     if (a) {
         e.preventDefault();
         jumpTo(a.dataset.id);
+        return;
+    }
+    // clicking an alias pins its uses until it is clicked again or Esc
+    const al = e.target.closest('.al');
+    if (al) {
+        aliasPin = aliasPin === al.dataset.al ? null : al.dataset.al;
+        lightAlias(aliasPin);
     }
 });
+// hovering an alias or table name lights up every use of it and the lines they sit on
+let aliasPin = null;
+function lightAlias(key) {
+    dsql.querySelectorAll('.hot').forEach((x) => x.classList.remove('hot', 'pin'));
+    if (!key) return;
+    dsql.querySelectorAll(`.al[data-al="${CSS.escape(key)}"]`).forEach((x) => {
+        x.classList.add('hot');
+        x.classList.toggle('pin', key === aliasPin);
+        x.closest('.ln')?.classList.add('hot');
+    });
+}
+dsql.addEventListener('mouseover', (e) => {
+    if (!aliasPin) lightAlias(e.target.closest('.al')?.dataset.al ?? null);
+});
+dsql.addEventListener('mouseleave', () => {
+    if (!aliasPin) lightAlias(null);
+});
+// a new render drops an alias pin (keys are per statement) and puts back the field trace
+let litRaw = null;
+function relight() {
+    if (dsql.dataset.raw !== litRaw) aliasPin = null;
+    litRaw = dsql.dataset.raw;
+    lightAlias(aliasPin);
+    if (typeof lightField === 'function') lightField(fieldPin ?? fieldHover);
+}
 document.querySelectorAll('.seg button').forEach((b) =>
     b.addEventListener('click', () => {
         sqlMode = b.dataset.m;

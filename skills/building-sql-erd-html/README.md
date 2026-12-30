@@ -62,6 +62,7 @@ Look
 | `assets/template/js/chips.js`               | Chips on links that lead off screen                                                 |
 | `assets/template/js/search.js`              | Fuzzy search, results dropdown, keyboard steps                                      |
 | `assets/template/js/sql.js`                 | SQL window: highlighting, source links, line numbers, SQL modes                     |
+| `assets/template/js/lineage.js`             | Column trace on hover and click, on the chart and in the SQL                        |
 | `assets/template/js/controls.js`            | Theme, sidebar, wrap and copy buttons, panning, SQL window resize                   |
 | `assets/template/js/main.js`                | Start-up: restores settings and draws the page                                      |
 | `scripts/build.py`                          | Validates the JSON, formats the SQL with sqruff, inlines the template into one page |
@@ -88,6 +89,8 @@ Rules learned the hard way:
 - The canvas has 64px top padding for the floating search and sidebar button, and the scroll maths uses the same 64.
 - All colours are CSS variables in `:root` and `[data-theme=dark]`; restyle there, not in the JS.
 - The Direct parents and All parents views order CTEs by column, so columns must follow dependency depth.
+- `aliasScopes()` gives each FROM/JOIN source a colour slot (`--a0` to `--a5`) per top-level statement, a CTE or the final SELECT, found by lines at column 0. Its alias, or its name when it has none, is wrapped as `.al` with a `data-al` key, and hovering one marks every use and its lines `.hot`. It relies on sqruff's layout: CTE headers at column 0, bodies indented.
+- `js/lineage.js` traces a column: it builds the lineage from each field's `from`, lights the `.f` rows (`.lin`, `.me`, `.pin`) and the SQL words `highlight()` wraps as `.w` (`data-k` for `alias.column`, `data-s` for a bare word in statement `s`). `relight()` in `sql.js` puts the alias and column pins back after each render. Link paths take no pointer events.
 - `numberLines()` splits the highlighted SQL per line and closes and reopens tags that span a break, so wrapped lines keep one number.
 - Settings saved in `localStorage`: `erd-theme`, `erd-dw` (SQL window width) and `erd-wrap`.
 
