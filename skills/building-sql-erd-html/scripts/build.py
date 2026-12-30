@@ -39,6 +39,8 @@ max_line_length = 100
 [sqruff:indentation]
 indent_unit = space
 tab_space_size = 4
+# keep join keys on the ON line, with AND/OR lines at the ON indent
+indented_on_contents = False
 
 [sqruff:rules:capitalisation.keywords]
 capitalisation_policy = upper
