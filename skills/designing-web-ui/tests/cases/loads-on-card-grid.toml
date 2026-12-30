@@ -1,0 +1,4 @@
+prompt = """Build a responsive product card grid in Svelte that shows 1 column on phones and up to 4 on desktop."""
+
+[[assertions]]
+type = "skill_loaded"

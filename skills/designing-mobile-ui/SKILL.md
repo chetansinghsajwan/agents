@@ -1,6 +1,6 @@
 ---
 name: designing-mobile-ui
-description: Designs and reviews the mobile (phone) layout of an app, including navigation, the bottom tab bar, the sidebar drawer, touch targets, tap feedback, safe areas and sticky bars. Use when adding or changing a mobile or responsive screen, a bottom nav, a tab bar, a hamburger menu or a drawer, or when reviewing a UI for phones. General code style is in the writing-code skill.
+description: Designs and reviews the mobile (phone) layout of an app, including navigation, the bottom tab bar, the sidebar drawer, touch targets, tap feedback, safe areas and sticky bars. Use when adding or changing a mobile screen, a bottom nav, a tab bar, a hamburger menu or a drawer, or when reviewing a UI for phones. Responsive layout, design tokens, typography, color and accessibility are in the designing-web-ui skill. General code style is in the writing-code skill.
 ---
 
 # Designing mobile UI

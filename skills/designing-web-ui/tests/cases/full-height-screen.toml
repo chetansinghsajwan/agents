@@ -1,0 +1,10 @@
+prompt = "Write `hero.css`: a hero section that fills the whole screen height on phones and desktops."
+
+[[assertions]]
+type = "file_exists"
+path = "hero.css"
+
+[[assertions]]
+type = "file_contains"
+path = "hero.css"
+value = "dvh"

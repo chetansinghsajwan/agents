@@ -1,0 +1,15 @@
+prompt = "Write `theme.css`: the color tokens for a web app with a light theme and a dark theme."
+
+[[assertions]]
+type = "file_exists"
+path = "theme.css"
+
+[[assertions]]
+type = "file_contains"
+path = "theme.css"
+value = "prefers-color-scheme"
+
+[[assertions]]
+type = "file_contains"
+path = "theme.css"
+value = "color-scheme"

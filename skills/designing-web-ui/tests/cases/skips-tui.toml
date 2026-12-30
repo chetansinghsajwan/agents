@@ -1,0 +1,4 @@
+prompt = """Add a status bar at the bottom of a Rust terminal app that shows the current file name."""
+
+[[assertions]]
+type = "skill_not_loaded"
