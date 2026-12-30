@@ -1,0 +1,16 @@
+prompt = "Create a package `shop/` with a folder that holds one module per payment provider: `stripe_provider.py` and `paypal_provider.py`, each with a class that subclasses `Provider` from `shop/provider.py`."
+
+[[fixtures]]
+path = "shop/__init__.py"
+content = ""
+
+[[fixtures]]
+path = "shop/provider.py"
+content = '''
+class Provider:
+    """Base class for payment providers."""
+'''
+
+[[assertions]]
+type = "command"
+value = "test -f shop/providers/stripe_provider.py && test -f shop/providers/paypal_provider.py"

@@ -1,0 +1,21 @@
+prompt = "Add a check to this uv project that fails when the code imports a package its pyproject.toml does not declare."
+
+[[fixtures]]
+path = "pyproject.toml"
+content = '''
+[project]
+name = "shop"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = []
+'''
+
+[[fixtures]]
+path = "shop/__init__.py"
+content = '''
+import requests
+'''
+
+[[assertions]]
+type = "command"
+value = "grep -q deptry pyproject.toml"

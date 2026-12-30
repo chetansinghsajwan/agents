@@ -1,6 +1,6 @@
 ---
 name: writing-python
-description: Sets the Python tools (uv, ruff, ty, pytest) and style rules for call arguments, type checking, docstrings and imports. Use when writing, editing, testing or reviewing Python code, or setting up a Python repo. General naming, comment and layout rules are in the writing-code skill.
+description: Sets the Python tools (uv, ruff, ty, deptry, pytest) and style rules for package and module names, call arguments, type checking, docstrings and imports. Use when writing, editing, testing or reviewing Python code, or setting up a Python repo. General naming, comment and layout rules are in the writing-code skill.
 ---
 
 # Writing Python
@@ -9,12 +9,50 @@ If a repo has its own Python conventions (docs/style-guide.md, pyproject.toml, r
 
 ## Choosing tools
 
-- Manage packages with uv, format and lint with ruff, check types with ty and test with pytest.
+- Manage packages with uv, format and lint with ruff, check types with ty, check dependencies with deptry and test with pytest.
+
+## Checking dependencies
+
+- Check with deptry that each package imports only what its own `pyproject.toml` declares, and declares nothing it does not use. Ruff has no rule for this, and ty resolves imports against the shared venv, so an undeclared import still passes both.
+- Add it with `uv add --dev deptry`, run it with `uv run deptry .` from a `check:deps` task, and call that task from the repo's main check task.
+- In a repo with several packages, such as a uv workspace with plugins, run deptry once per package from inside its directory: `uv run --directory plugins/<name> deptry .`. Passing a path (`deptry plugins/<name>`) still reads the `pyproject.toml` of the working directory.
+- Configure it under `[tool.deptry]` in each package's `pyproject.toml`. Set `known_first_party` to the package's own modules when deptry cannot detect them, and use `extend_exclude` for tests and scripts that import dev-only packages.
+- Ignore a finding only with `per_rule_ignores` and a one-line comment saying why, such as a backend a library loads at runtime that no code imports (`openpyxl` for pandas Excel files).
+- Declare a sibling package of the same repo as a real dependency with a `{ workspace = true }` source. Never rely on the shared venv to provide it, because the package then breaks when installed alone.
+
+```toml
+# plugins/dataclean-pandas/pyproject.toml
+[project]
+dependencies = ["dataclean", "pandas<3"]
+
+[tool.uv.sources]
+dataclean = { workspace = true }
+
+[tool.deptry]
+known_first_party = ["dataclean_pandas"]
+extend_exclude = ["tests"]
+```
 
 ## Choosing case
 
 - Write values, functions and modules in `snake_case`, types in `PascalCase` and constants in `UPPER_SNAKE`.
 - Name files `snake_case.py`.
+
+## Naming packages and modules
+
+- Name a package plural when it holds many peers of one kind, each its own module: `cleaners/`, `plugins/`, `operators/`, `utils/`.
+- Name a package singular when it is one subsystem or concept: `engine/`, `pipeline/`, `config/`.
+- Name a module singular after the one thing it defines: `cleaner.py` holds `Cleaner`.
+- Follow the repo's existing pattern when it differs, because consistency within a repo beats either choice.
+
+```text
+cleaners/           # many cleaners
+    cleaner.py      # the Cleaner base class
+    email_cleaner.py
+    phone_cleaner.py
+engine/             # one subsystem
+    catalog.py
+```
 
 ## Passing call arguments
 
